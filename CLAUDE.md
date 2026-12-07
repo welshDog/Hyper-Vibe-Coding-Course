@@ -82,20 +82,6 @@
 - **Stack:** Vite + React + TypeScript · Supabase (`tlavrxiaegbtyfmjfdcz`) · Stripe · Vercel
   - ⚠️ Old project `yhtmuibgdnxhbgboajhc` was **DELETED + rebuilt** on `tlavrxiaegbtyfmjfdcz` (2026-07-18). Confirm the ref in the dashboard before any migration.
 
-| Key file | What it is |
-|---|---|
-| `frontend/src/App.tsx` | All routes — lazy + Suspense + ErrorBoundary |
-| `frontend/src/hooks/useProgress.ts` | Lab progress + `claim_level_reward` RPC |
-| `frontend/src/hooks/useAuthStatus.ts` | Unified auth status (no wagmi) |
-| `frontend/src/components/Web3Provider.tsx` | Lazy web3 — `/pets` ONLY |
-| `frontend/src/context/auth.ts` | Auth context — real `authError` state |
-| `frontend/src/pages/vibe-labs/` | VibeLabsIndex + Level1–5 |
-| `frontend/src/pages/LandingPage.tsx` | Funnel: hero CTA + progress band |
-| `frontend/src/pages/ShopPage.tsx` | BROski$ Shop — tier discounts, fulfillment |
-| `supabase/migrations/` | Latest: `20260518000035_claim_level_reward.sql` |
-| `supabase/functions/shop-purchase/` | Shop Edge Function — discount source of truth |
-| `rewrites/` | Session snapshots + handovers |
-
 ---
 
 ## 4. 🤖 AI Behaviour Rules
