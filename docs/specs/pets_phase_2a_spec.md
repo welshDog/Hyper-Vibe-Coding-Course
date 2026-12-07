@@ -3,7 +3,7 @@
 > **Goal:** After mint, a student's pet persists across reloads and shows live XP/stage/mood.
 > **Scope:** Schema + mint persistence path + `useMyPets` hook + `PetCard` component.
 > **Date:** 2026-05-08
-> **Source of truth:** `pets_page_deepdive_plan.md` (Phase 2 plan)
+> **Source of truth:** `docs/plans/pets_page_deepdive_plan.md` (Phase 2 plan)
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-`supabase-vercel-upgrade-report.md` is directionally right: the next level for
+`docs/reports/supabase-vercel-upgrade-report.md` is directionally right: the next level for
 Hyper Vibe is platform discipline, not more surface area. But the repo's own
 incident history shows a sharper order of attack than the report's default
 priority list.
