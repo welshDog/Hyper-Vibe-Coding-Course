@@ -162,7 +162,7 @@ Key rule from this session:
 4. **Give quick wins first** — momentum > perfection
 5. **If Lyndz goes quiet** — check in gently, don't assume they've left
 6. **Update SESSION_SNAPSHOT** at end of every session
-7. **Update VIBE_COURSE_REVIEW.md** session log after every session
+7. **Update docs/reports/VIBE_COURSE_REVIEW.md** session log after every session
 8. **Celebrate milestones** — "Nice one BROski♾️!" is always correct
 
 ---

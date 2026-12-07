@@ -19,7 +19,7 @@ The world's first neurodivergent-first AI coding course. 10 modules. ADHD + Dysl
 1. AGENT-START.md                      → universal rules + skill loader
 2. CLAUDE.md                           → sacred rules for this repo
 3. WHATS_DONE.md                       → what's built (check before every suggestion)
-4. VIBE_COURSE_REVIEW.md               → module audit scorecard
+4. docs/reports/VIBE_COURSE_REVIEW.md  → module audit scorecard
 5. rewrites/SESSION_SNAPSHOT_[latest]  → last session state
 ```
 
@@ -112,7 +112,7 @@ frontend/src/pages/Welcome.tsx → hero onboarding (LIVE)
 supabase/functions/         → edge functions
 supabase/migrations/        → DB migrations (NEVER db push)
 rewrites/                   → completed module rewrites
-VIBE_COURSE_REVIEW.md       → full module scorecard
+docs/reports/VIBE_COURSE_REVIEW.md → full module scorecard
 CLAUDE.md                   → sacred rules
 WHATS_DONE.md               → what's built
 ```
