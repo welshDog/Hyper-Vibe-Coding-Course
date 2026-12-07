@@ -221,7 +221,7 @@ Complete all 10    → +5,000 🪙 BONUS
 Total possible     → ~12,600 🪙
 ```
 
-Full XP system → [docs/BROSKI_XP_SYSTEM.md](../BROSKI_XP_SYSTEM.md)
+Full XP system → [docs/specs/BROSKI_XP_SYSTEM.md](../specs/BROSKI_XP_SYSTEM.md)
 
 ---
 

@@ -225,7 +225,7 @@ For each real product or course, create a Claude Project with:
 
 - **Knowledge Files**
   - Design system doc for the brand.
-  - Architecture overview (from `docs/ARCHITECTURE.md` and the platform blueprint).
+  - Architecture overview (from `docs/architecture/ARCHITECTURE.md` and the platform blueprint).
   - Curriculum outline for the relevant course.
   - Any existing code structure notes.
 

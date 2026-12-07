@@ -19,9 +19,9 @@
 > If they contradict, surface it — don't silently pick one.
 
 **Reference docs (read when relevant, not every session):**
-- `docs/SPRINT_STATUS.md` — Sprint 4 status + schema truth
-- `docs/ANALOGY_ARSENAL.md` — teaching analogies for module rewrites
-- `docs/COURSE_STATUS.md` — live course audit + module status
+- `docs/status/SPRINT_STATUS.md` — Sprint 4 status + schema truth
+- `docs/course/ANALOGY_ARSENAL.md` — teaching analogies for module rewrites
+- `docs/status/COURSE_STATUS.md` — live course audit + module status
 
 ---
 

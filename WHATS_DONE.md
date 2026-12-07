@@ -427,7 +427,7 @@ build/typecheck clean, Supabase security + performance advisors reviewed
 on `hypervibe.online` with a real signed-in account. Found and documented
 (not yet fixed at that point): 4 pre-existing `set-state-in-effect` lint
 violations, and a floating "+BROski$" toast overlapping the Sign Out
-button. Full report: `docs/POST_MERGE_TEST_REPORT_2026-08-06.md`.
+button. Full report: `docs/reports/POST_MERGE_TEST_REPORT_2026-08-06.md`.
 
 **PR #59 — fixed the 4 `set-state-in-effect` violations** (`ddaf8c5`)
 - `usePetMoodSync.ts` (3x — quiz-fail/module-complete/broken-code mood
@@ -934,7 +934,7 @@ all three follow-up items in order. Shipped as `89b2793`, pushed to `origin/main
   questions were rewritten from the LIVE lesson text (`scripts/_archive/M3-*.md`, `M4-*.md`),
   every answer grounded in a real line. **Lesson: verify content, not the label.**
 - **Still open:** M1, M2, M5–M12 `hv_quizzes` (author from live content — HELD list in the seed file);
-  the separate `quiz_questions` lesson-level system is still empty. See `docs/QUIZ_SEED_HANDOFF_2026-07-18.md`.
+  the separate `quiz_questions` lesson-level system is still empty. See `docs/reports/QUIZ_SEED_HANDOFF_2026-07-18.md`.
 
 ## Done & Locked — Do NOT re-suggest
 
