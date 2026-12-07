@@ -37,7 +37,7 @@
 
 > ⚠️ **This board is from 2026-06-01 and is SUPERSEDED.** Items 2 (CatchStragglers wire)
 > and 3 (`mc_events` migration) are **done**. For the true current state — including the
-> Supabase rebuild and open items — read `docs/PROJECT_REPORT_2026-07-18.md` first.
+> Supabase rebuild and open items — read `docs/reports/PROJECT_REPORT_2026-07-18.md` first.
 > The file paths below (`app/.../page.tsx`) are **phantom Next.js leftovers** — the real
 > app is Vite under `frontend/src/`. There is no `app/` directory.
 

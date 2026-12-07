@@ -212,7 +212,7 @@ For each real product or course, create a Claude Project with:
 - **Knowledge Files**
   - `CLAUDE.md` — full stack + project context
   - Design system doc for the brand.
-  - `docs/ARCHITECTURE.md` and `docs/PRD.md`.
+  - `docs/architecture/ARCHITECTURE.md` and `docs/business/PRD.md`.
   - `Claude/CLAUDE_SKILLS_HYPER_VIBE.md` — this file.
 
 This turns Claude into a high-context collaborator instead of a stateless chat.

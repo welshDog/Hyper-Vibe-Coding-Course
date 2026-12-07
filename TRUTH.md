@@ -6,8 +6,8 @@
 
 ## Repo Reality (Brain B — Hyper-Vibe-Coding-Course)
 - Latest handover: [NEXT_SESSION_HANDOVER_2026-05-28.md](./NEXT_SESSION_HANDOVER_2026-05-28.md)
-- Deployment runbook: [DEPLOYMENT-RUNBOOK.md](./docs/DEPLOYMENT-RUNBOOK.md)
-- Troubleshooting: [TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md)
+- Deployment runbook: [DEPLOYMENT-RUNBOOK.md](./docs/guides/DEPLOYMENT-RUNBOOK.md)
+- Troubleshooting: [TROUBLESHOOTING.md](./docs/guides/TROUBLESHOOTING.md)
 - Boot: [CLAUDE.md](./CLAUDE.md)
 
 ## Rule

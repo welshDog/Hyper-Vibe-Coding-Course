@@ -34,14 +34,14 @@ G:\My Drive\HYPER Vibe Coding Course
 
 **NotebookLM Tier 1 (Core Course + Platform)**
 - `README.md`
-- `docs/PRD.md`
-- `docs/ARCHITECTURE.md`
-- `docs/TECHNICAL-ARCHITECTURE.md`
-- `docs/DEVELOPMENT.md`
-- `docs/DEPLOYMENT-RUNBOOK.md`
-- `docs/BROSKI_XP_SYSTEM.md`
-- `docs/HUD_RIFT_GUIDE.md`
-- `docs/LEADERBOARD_QUESTS_GUIDE.md`
+- `docs/business/PRD.md`
+- `docs/architecture/ARCHITECTURE.md`
+- `docs/architecture/TECHNICAL-ARCHITECTURE.md`
+- `docs/guides/DEVELOPMENT.md`
+- `docs/guides/DEPLOYMENT-RUNBOOK.md`
+- `docs/specs/BROSKI_XP_SYSTEM.md`
+- `docs/guides/HUD_RIFT_GUIDE.md`
+- `docs/guides/LEADERBOARD_QUESTS_GUIDE.md`
 - `COURSE_MASTER_TRACKER.md`
 
 **Assets & Media (optional)**
@@ -58,22 +58,22 @@ If you have additional “Course Core” files that are not present in this repo
 | # | File | Why |
 |---|------|-----|
 | 1 | `README.md` | Product overview + current platform features |
-| 2 | `docs/PRD.md` | Current product direction |
-| 3 | `docs/ARCHITECTURE.md` | System overview and relationships |
-| 4 | `docs/TECHNICAL-ARCHITECTURE.md` | Implementation details and technical constraints |
-| 5 | `docs/DEVELOPMENT.md` | Local dev + testing conventions |
-| 6 | `docs/DEPLOYMENT-RUNBOOK.md` | Deploy mental model + operational notes |
-| 7 | `docs/BROSKI_XP_SYSTEM.md` | XP + BROski$ economy rules |
-| 8 | `docs/HUD_RIFT_GUIDE.md` | HUD + rift concepts and mechanics |
-| 9 | `docs/LEADERBOARD_QUESTS_GUIDE.md` | Leaderboard/Quests behavior + UI expectations |
+| 2 | `docs/business/PRD.md` | Current product direction |
+| 3 | `docs/architecture/ARCHITECTURE.md` | System overview and relationships |
+| 4 | `docs/architecture/TECHNICAL-ARCHITECTURE.md` | Implementation details and technical constraints |
+| 5 | `docs/guides/DEVELOPMENT.md` | Local dev + testing conventions |
+| 6 | `docs/guides/DEPLOYMENT-RUNBOOK.md` | Deploy mental model + operational notes |
+| 7 | `docs/specs/BROSKI_XP_SYSTEM.md` | XP + BROski$ economy rules |
+| 8 | `docs/guides/HUD_RIFT_GUIDE.md` | HUD + rift concepts and mechanics |
+| 9 | `docs/guides/LEADERBOARD_QUESTS_GUIDE.md` | Leaderboard/Quests behavior + UI expectations |
 | 10 | `COURSE_MASTER_TRACKER.md` | What’s done vs what’s next (production tracker) |
 
 ### 🟡 Tier 2 — Strategy + Process + Launch
 | # | File | Why |
 |---|------|-----|
-| 11 | `docs/TOOLS_GUIDE.md` | Tooling conventions and workflow |
-| 12 | `docs/DEVLOG.md` | Timeline context + decisions |
-| 13 | `docs/BUG_TRACKER.md` | Known issues to avoid repeating |
+| 11 | `docs/guides/TOOLS_GUIDE.md` | Tooling conventions and workflow |
+| 12 | `docs/status/DEVLOG.md` | Timeline context + decisions |
+| 13 | `docs/status/BUG_TRACKER.md` | Known issues to avoid repeating |
 | 14 | `docs/guides/START_HERE.md` | Onboarding voice + flow |
 | 15 | `docs/guides/QUICK_START.md` | Fast onboarding steps |
 | 16 | `docs/guides/INDEX.md` | Doc map for cross-references |
