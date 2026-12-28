@@ -48,6 +48,19 @@ test.describe('/courses/:slug — Module Detail', () => {
       script_path: 'modules/m1.md',
       content: '# Module 1\n\nWelcome to M1.',
     },
+    {
+      id: 'mod-2',
+      code: 'M2',
+      title: 'Module 2',
+      emoji: '🌱',
+      level: 'Beginner',
+      xp_reward: 100,
+      coin_reward: 50,
+      slug: 'm2',
+      summary: 'Summary for M2',
+      script_path: 'modules/m2.md',
+      content: '# Module 2\n\nWelcome to M2.',
+    },
   ];
 
   let failModuleContentOnce = false;
@@ -166,7 +179,8 @@ test.describe('/courses/:slug — Module Detail', () => {
           return;
         }
         if (url.search.includes('slug=eq.')) {
-          await fulfillJson(route, asObject ? modules[0] : [modules[0]]);
+          const row = modules.find((m) => url.searchParams.get('slug') === `eq.${m.slug}`) ?? modules[0];
+          await fulfillJson(route, asObject ? row : [row]);
           return;
         }
         await fulfillJson(route, modules);
@@ -333,12 +347,12 @@ test.describe('/courses/:slug — Module Detail', () => {
     expect(hasQuiz || hasLoginPrompt).toBeTruthy();
   });
 
-  test('shows Mark as Complete button when authenticated', async ({ page }) => {
+  test('shows the Finish lesson button when authenticated', async ({ page }) => {
     await loginAsTestUser(page);
     await navigateClient(page, '/courses');
     await expect(page.locator('[data-testid="module-card"]').first()).toBeVisible();
     await page.locator('[data-testid="module-card"]').first().getByRole('link', { name: /start quest/i }).click();
-    await expect(page.getByRole('button', { name: /mark as complete|completed/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: /finish lesson/i })).toBeVisible({ timeout: 15_000 });
   });
 
   test('shows loading state when module route chunk is delayed', async ({ page }) => {
@@ -397,11 +411,51 @@ test.describe('/courses/:slug — Module Detail', () => {
     await navigateClient(page, '/courses/m1');
 
     await page.getByLabel('4').check();
-    await page.getByRole('button', { name: /submit quiz/i }).click();
-    await page.getByRole('button', { name: /mark as complete/i }).click();
+    await page.getByRole('button', { name: /finish lesson/i }).click();
+    await expect(page.getByText(/you got 0%/i)).toBeInViewport();
+    await expect(page.getByTestId('lesson-finish')).toHaveCount(0);
 
     const quizCard = page.getByTestId('quiz');
     await expect(quizCard).not.toContainText('2 + 2 = 4');
     await expect(page.getByText(/review the explanations below/i)).toHaveCount(0);
+  });
+
+  test('finishing a lesson celebrates in view and leads straight to the next one', async ({ page }) => {
+    await loginAsTestUser(page);
+    await navigateClient(page, '/courses/m1');
+
+    const finish = page.getByRole('button', { name: /finish lesson/i });
+    await expect(finish).toBeDisabled();
+    await page.getByLabel('4').check();
+    await finish.click();
+
+    const card = page.getByTestId('lesson-finish');
+    await expect(card).toContainText('Lesson 1 done!');
+    await expect(card).toContainText('+100 XP');
+    await expect(card).toBeInViewport();
+    await expect(card).toBeFocused();
+
+    await card.getByRole('link', { name: /start lesson 2/i }).click();
+    await expect(page).toHaveURL(/\/courses\/m2$/);
+    await expect(page.getByText('Welcome to M2.')).toBeVisible();
+    await expect(page.getByTestId('lesson-finish')).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('courses page points at the first unfinished lesson, and only when signed in', async ({ page }) => {
+    await loginAsTestUser(page);
+    await page.route('**/rest/v1/module_completions**', (route) => fulfillJson(route, [{ module_id: 'mod-1' }]));
+    await navigateClient(page, '/courses');
+    const carryOn = page.getByTestId('carry-on');
+    await expect(carryOn).toContainText('Carry on here');
+    await carryOn.getByRole('link', { name: /start lesson 2/i }).click();
+    await expect(page).toHaveURL(/\/courses\/m2$/);
+  });
+
+  test('courses page does not guess a next lesson for signed-out visitors', async ({ page }) => {
+    await installSupabaseMocks(page, { authenticated: false });
+    await page.goto('/courses');
+    await expect(page.getByTestId('module-card').first()).toBeVisible();
+    await expect(page.getByTestId('carry-on')).toHaveCount(0);
   });
 });

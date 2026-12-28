@@ -111,7 +111,8 @@ export default function PetMentorBubble({
     [cosmetics, byId],
   )
 
-  // ── Auto-open greeting on first mount (deferred — keeps setState out of the
+  // ── Greeting waits in the closed bubble: opening it unasked covered the page
+  //    people were reading. (Deferred — keeps setState out of the
   //    synchronous effect body, per react-hooks/set-state-in-effect). ─────────
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -128,7 +129,6 @@ export default function PetMentorBubble({
               },
             ],
       )
-      setOpen(true)
     }, 2000)
     return () => clearTimeout(timer)
   }, [personality])
