@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../context/auth';
 import { useHUD } from '../hooks/useHUD';
 import { useModuleCompletion } from '../hooks/useModuleCompletion';
+import LessonFinish from '../components/lesson/LessonFinish';
 
 interface HvModuleRow {
   id: string;
@@ -92,7 +93,6 @@ export default function CourseModule() {
   const [quiz, setQuiz] = useState<HvQuizPayload | null>(null);
   const [quizLoading, setQuizLoading] = useState(false);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
-  const [submitted, setSubmitted] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [rewardBanner, setRewardBanner] = useState<{ xp: number; coins: number } | null>(null);
   const [quizFailBanner, setQuizFailBanner] = useState<{ score: number } | null>(null);
@@ -102,6 +102,11 @@ export default function CourseModule() {
   const { isCompleted, isLoading: completionLoading, completeModule } = useModuleCompletion(
     moduleRow?.id ?? '',
   );
+
+  // "Start lesson 2" keeps this page mounted, so begin the new lesson at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [slug]);
 
   useEffect(() => {
     async function fetchModule() {
@@ -114,7 +119,7 @@ export default function CourseModule() {
       setQuiz(null);
       setQuizLoading(false);
       setAnswers({});
-      setSubmitted(false);
+      setCompletionError(null);
       setRewardBanner(null);
       setQuizFailBanner(null);
 
@@ -236,7 +241,7 @@ export default function CourseModule() {
   async function handleComplete() {
     if (!moduleRow) return;
     if (!user?.id) return;
-    if (quiz && !submitted) return;
+    if (quiz && !allAnswered) return;
     if (isCompleted) return;
 
     setCompleting(true);
@@ -322,16 +327,6 @@ export default function CourseModule() {
         <h1 className="text-3xl font-bold text-white mt-4">{moduleRow.title}</h1>
         {moduleRow.summary ? (
           <p className="text-purple-300 text-sm mt-2">{moduleRow.summary}</p>
-        ) : null}
-        {rewardBanner ? (
-          <div className="mt-6 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-5 py-4 text-emerald-200 font-semibold">
-            🎉 Module Complete! +{rewardBanner.xp} XP&nbsp;&nbsp;🪙 +{rewardBanner.coins} BROski$
-          </div>
-        ) : null}
-        {quizFailBanner ? (
-          <div className="mt-6 rounded-xl bg-amber-500/10 border border-amber-500/30 px-5 py-4 text-amber-200 font-semibold">
-            Scored {quizFailBanner.score}% — need 70% to pass. Review the lesson and try again.
-          </div>
         ) : null}
       </div>
 
@@ -489,62 +484,35 @@ export default function CourseModule() {
               })}
             </div>
 
-            <div className="mt-6 flex items-center justify-between gap-4 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setSubmitted(true)}
-                disabled={!allAnswered}
-                className="inline-flex rounded-lg bg-white/10 hover:bg-white/15 disabled:opacity-50 disabled:hover:bg-white/10 transition-colors px-4 py-2 text-white text-sm font-semibold border border-white/10"
-              >
-                Submit Quiz
-              </button>
-
-              {submitted ? (
-                <div className="text-sm text-gray-200">
-                  Click <span className="font-semibold">Mark as Complete</span> below to grade your quiz.
-                </div>
-              ) : null}
-            </div>
           </div>
         )}
       </div>
 
-      {user ? (
-        <div className="mt-10 rounded-2xl bg-white/5 border border-white/10 p-6">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <h2 className="text-xl font-bold text-white">Module Completion</h2>
-            {isCompleted ? (
-              <span className="inline-flex items-center rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 text-sm font-bold text-emerald-200">
-                ✅ Completed
-              </span>
-            ) : null}
-          </div>
+      {user && isCompleted && !completing ? <LessonFinish code={moduleRow.code} reward={rewardBanner} /> : null}
 
-          {!isCompleted ? (
-            <>
-              <button
-                type="button"
-                onClick={handleComplete}
-                disabled={
-                  completing ||
-                  completionLoading ||
-                  (Boolean(quiz) && !submitted)
-                }
-                className="mt-4 inline-flex rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:hover:bg-purple-600 transition-colors px-4 py-2 text-white text-sm font-semibold"
-              >
-                {completing ? 'Completing...' : '✅ Mark as Complete'}
-              </button>
-              {quiz && !submitted ? (
-                <div className="mt-3 text-sm text-purple-200">
-                  Submit the quiz to unlock module completion.
-                </div>
-              ) : null}
-              {completionError ? (
-                <div className="mt-3 rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-2 text-sm text-red-200">
-                  {completionError}
-                </div>
-              ) : null}
-            </>
+      {user && (!isCompleted || completing) ? (
+        <div className="mt-8 text-center">
+          {quizFailBanner ? (
+            <div role="alert" className="mb-4 rounded-xl bg-white/5 border border-purple-500/40 px-5 py-4 text-purple-100">
+              <span className="font-semibold">You got {quizFailBanner.score}%. You need 70%.</span> Nothing is lost.
+              Change any answers you're not sure about, then press the button again.
+            </div>
+          ) : null}
+          {completionError ? (
+            <div role="alert" className="mb-4 rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-2 text-sm text-red-200">
+              {completionError}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={handleComplete}
+            disabled={completing || completionLoading || quizLoading || (Boolean(quiz) && !allAnswered)}
+            className="inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:hover:bg-purple-600 transition-colors px-6 py-3 min-h-[52px] text-white text-lg font-semibold"
+          >
+            {completing ? 'Checking...' : '✅ Finish lesson'}
+          </button>
+          {quiz && !allAnswered ? (
+            <p className="mt-3 text-sm text-purple-200">Answer every question above to finish.</p>
           ) : null}
         </div>
       ) : null}

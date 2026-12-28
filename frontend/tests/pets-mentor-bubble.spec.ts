@@ -119,7 +119,23 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 })
 }
 
+async function openMentor(page: Page) {
+  await page.getByRole('button', { name: /open chat with/i }).click({ timeout: 20_000 })
+}
+
 test.describe('Pet mentor bubble on /pets', () => {
+  test('stays closed until asked, then greets', async ({ page }) => {
+    await setupAuthMock(page)
+    await setupRestMock(page)
+    await signIn(page)
+    await page.goto('/pets')
+    await expect(page.getByRole('button', { name: /open chat with/i })).toBeVisible({ timeout: 20_000 })
+    await page.waitForTimeout(3_000) // it used to open itself after 2s
+    await expect(page.getByRole('dialog', { name: /chat with/i })).toHaveCount(0)
+    await openMentor(page)
+    await expect(page.getByText(/stuck on anything/i)).toBeVisible()
+  })
+
   test('renders for a signed-in user, chats, and reflects mood_update', async ({ page }) => {
     await setupAuthMock(page)
     await setupRestMock(page)
@@ -128,9 +144,9 @@ test.describe('Pet mentor bubble on /pets', () => {
     await signIn(page)
     await page.goto('/pets')
 
-    // Mounted via PetMentorDock in <Layout> — the fix this session. Greeting
-    // auto-opens the panel ~2s after mount.
+    // Mounted via PetMentorDock in <Layout>.
     const dialog = page.getByRole('dialog', { name: /chat with sonic spider/i })
+    await openMentor(page)
     await expect(dialog).toBeVisible({ timeout: 20_000 })
 
     // Initial mood seeded from pet.mood = 'idle'.
@@ -159,7 +175,7 @@ test.describe('Pet mentor bubble on /pets', () => {
   // viewport it could grow past its bottom-right footprint and cover real
   // controls in the /pets customise panel (found via live DOM measurement,
   // not a guess). The fix caps the whole panel at max-h-[calc(100dvh-7rem)].
-  test('auto-open panel stays within a viewport-safe height and never blocks the customise panel', async ({ page }) => {
+  test('open panel stays within a viewport-safe height and never blocks the customise panel', async ({ page }) => {
     await setupAuthMock(page)
     await setupRestMock(page)
     await setupChatMock(page)
@@ -168,6 +184,7 @@ test.describe('Pet mentor bubble on /pets', () => {
     await page.goto('/pets')
 
     const dialog = page.getByRole('dialog', { name: /chat with sonic spider/i })
+    await openMentor(page)
     await expect(dialog).toBeVisible({ timeout: 20_000 })
 
     // The fix mechanism itself: the panel's own max-height is dvh-capped to

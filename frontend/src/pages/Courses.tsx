@@ -9,6 +9,7 @@ import {
   HVZProgress,
   type TagColor,
 } from '../components/ui/hvz';
+import { firstUnfinished, lessonNumber } from '../lib/lessonPath';
 
 type ModuleLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Elite' | 'Hyper-Pro';
 
@@ -36,6 +37,8 @@ export default function Courses() {
   const navigate = useNavigate();
   const [modules, setModules] = useState<HvModuleRow[]>([]);
   const [completedModuleIds, setCompletedModuleIds] = useState<Set<string>>(new Set());
+  // Whose completions are loaded: "carry on" must not guess before we know.
+  const [completionsFor, setCompletionsFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
@@ -94,6 +97,7 @@ export default function Courses() {
             ((data as Array<{ module_id: string }>) ?? []).map((r) => r.module_id),
           );
           setCompletedModuleIds(ids);
+          setCompletionsFor(userId);
         },
         () => {
           if (cancelled) return;
@@ -121,6 +125,9 @@ export default function Courses() {
     );
     return { completed, total };
   }, [completedModuleIds, sortedModules, user]);
+
+  const carryOn =
+    user && completionsFor === user.id ? firstUnfinished(sortedModules, completedModuleIds) : null;
 
   return (
     <div className="bg-hfz-space-black min-h-screen py-12 sm:py-16">
@@ -173,6 +180,36 @@ export default function Courses() {
             </div>
           )}
         </div>
+
+        {/* The one obvious next step */}
+        {carryOn ? (
+          <div className="mb-10" data-testid="carry-on">
+            <HVZCard padding={24} glow="violet">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="m-0 text-sm font-semibold text-hfz-cyan">
+                    {completedModuleIds.size > 0 ? 'Carry on here' : 'Start here'}
+                  </p>
+                  <h2
+                    className="font-display font-bold text-2xl text-hfz-text-primary mt-1 mb-0"
+                    style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+                  >
+                    {carryOn.emoji ?? '📦'} {carryOn.title}
+                  </h2>
+                </div>
+                <Link
+                  to={`/courses/${carryOn.slug}`}
+                  className="no-underline shrink-0"
+                  onClick={handleStartQuest(carryOn.slug)}
+                >
+                  <HVZButton variant="primary" size="lg">
+                    Start lesson {lessonNumber(carryOn.code)} →
+                  </HVZButton>
+                </Link>
+              </div>
+            </HVZCard>
+          </div>
+        ) : null}
 
         {/* Body */}
         {loading ? (
