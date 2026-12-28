@@ -78,6 +78,7 @@ test.describe('/courses/:slug — Module Detail', () => {
     options: {
       authenticated: boolean;
       quizDelayMs?: number;
+      review?: unknown[];
       completeModuleResponse?: {
         status: 'completed' | 'already_completed' | 'failed_quiz';
         xp: number;
@@ -217,6 +218,11 @@ test.describe('/courses/:slug — Module Detail', () => {
             },
           ],
         });
+        return;
+      }
+
+      if (url.pathname.startsWith('/rest/v1/rpc/get_quiz_review')) {
+        await fulfillJson(route, options.review ?? { message: 'no such function' }, options.review ? 200 : 404);
         return;
       }
 
@@ -440,6 +446,8 @@ test.describe('/courses/:slug — Module Detail', () => {
     const card = page.getByTestId('lesson-finish');
     await expect(card).toContainText('Lesson 1 done!');
     await expect(card).toContainText('+100 XP');
+    await expect(card).toContainText('Every answer right');
+    await expect(page.getByTestId('look-again')).toHaveCount(0);
     await expect(card).toBeInViewport();
     await expect(card).toBeFocused();
 
@@ -449,6 +457,42 @@ test.describe('/courses/:slug — Module Detail', () => {
     await expect(page.getByTestId('lesson-finish')).toHaveCount(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
+
+  for (const reviewWorks of [true, false]) {
+    test(`a pass with a miss shows the score${reviewWorks ? ' and the question to look at again' : ', even if the review fails to load'}`, async ({ page }) => {
+      await loginAsTestUser(page);
+      await page.unrouteAll();
+      await installSupabaseMocks(page, {
+        authenticated: true,
+        completeModuleResponse: { status: 'completed', xp: 100, coins: 50, quiz_score: 75 },
+        review: reviewWorks
+          ? [{ id: 'q1', prompt: 'What is 2 + 2?', your_answer: '3', right_answer: '4', explanation: 'Two pairs make four.' }]
+          : undefined,
+      });
+      await navigateClient(page, '/courses/m1');
+      const reviewRequest = page.waitForRequest('**/rpc/get_quiz_review');
+      await page.getByLabel('3', { exact: true }).check();
+      await page.getByRole('button', { name: /finish lesson/i }).click();
+
+      const card = page.getByTestId('lesson-finish');
+      await expect(card).toContainText("Quiz: 75%. That's a pass.");
+      expect((await reviewRequest).postDataJSON()).toEqual({ p_module_id: 'mod-1', p_answers: { q1: 0 } });
+      if (reviewWorks) {
+        await expect(page.getByTestId('look-again')).toContainText('One to look at again');
+        await expect(page.getByTestId('look-again')).toContainText('Right answer: 4');
+        await expect(page.getByTestId('look-again')).toContainText('Two pairs make four.');
+        // Trying the other answer afterwards must not ask for a new review.
+        let askedAgain = false;
+        page.on('request', (r) => { if (r.url().includes('get_quiz_review')) askedAgain = true; });
+        await page.getByLabel('4', { exact: true }).check();
+        await page.waitForTimeout(500);
+        expect(askedAgain).toBe(false);
+      } else {
+        await expect(page.getByTestId('look-again')).toHaveCount(0);
+      }
+      await expect(card.getByRole('link', { name: /start lesson 2/i })).toBeVisible();
+    });
+  }
 
   test('shows one step at a time, remembers the place, and ends on the quiz', async ({ page }) => {
     await loginAsTestUser(page);

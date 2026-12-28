@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../context/auth';
 import { useHUD } from '../hooks/useHUD';
 import { useModuleCompletion } from '../hooks/useModuleCompletion';
-import LessonFinish from '../components/lesson/LessonFinish';
+import LessonFinish, { type LessonReward } from '../components/lesson/LessonFinish';
 import LessonStepBar from '../components/lesson/LessonStepBar';
 import { useLessonSteps } from '../hooks/useLessonSteps';
 import { splitLesson } from '../lib/lessonSteps';
@@ -97,7 +97,7 @@ export default function CourseModule() {
   const [quizLoading, setQuizLoading] = useState(false);
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [completing, setCompleting] = useState(false);
-  const [rewardBanner, setRewardBanner] = useState<{ xp: number; coins: number } | null>(null);
+  const [rewardBanner, setRewardBanner] = useState<LessonReward | null>(null);
   const [quizFailBanner, setQuizFailBanner] = useState<{ score: number } | null>(null);
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -274,7 +274,8 @@ export default function CourseModule() {
       const result = await completeModule(answers);
       if (result.status === 'completed') {
         awardXP(result.xp);
-        setRewardBanner({ xp: result.xp, coins: result.coins });
+        // Without a quiz the server still reports 100, which would be a score nobody earned.
+        setRewardBanner({ xp: result.xp, coins: result.coins, score: quiz ? result.quizScore : null, answers });
       }
       if (result.status === 'already_completed') {
         setRewardBanner(null);
@@ -520,7 +521,9 @@ export default function CourseModule() {
         </div>
       ) : null}
 
-      {showQuiz && user && isCompleted && !completing ? <LessonFinish code={moduleRow.code} reward={rewardBanner} /> : null}
+      {showQuiz && user && isCompleted && !completing ? (
+        <LessonFinish moduleId={moduleRow.id} code={moduleRow.code} reward={rewardBanner} />
+      ) : null}
 
       {showQuiz && user && (!isCompleted || completing) ? (
         <div className="mt-8 text-center">

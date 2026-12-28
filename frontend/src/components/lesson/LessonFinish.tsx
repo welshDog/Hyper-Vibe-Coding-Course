@@ -2,18 +2,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import LookAgain from './LookAgain';
 import { lessonAfter, lessonNumber, type LessonRef } from '../../lib/lessonPath';
 
+export interface LessonReward {
+  xp: number;
+  coins: number;
+  /** null when the lesson has no quiz. */
+  score: number | null;
+  /** The answers as handed in: the quiz on the page can still be clicked afterwards. */
+  answers: Record<string, number | boolean>;
+}
+
 interface Props {
+  moduleId: string;
   code: string;
   /** Set only when the lesson was finished just now; null on a return visit. */
-  reward: { xp: number; coins: number } | null;
+  reward: LessonReward | null;
 }
 
 const NEXT_CLASS =
   'inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors px-6 py-3 min-h-[52px] text-white text-lg font-semibold no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
-export default function LessonFinish({ code, reward }: Props) {
+export default function LessonFinish({ moduleId, code, reward }: Props) {
   const [lessons, setLessons] = useState<LessonRef[] | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -55,6 +66,12 @@ export default function LessonFinish({ code, reward }: Props) {
           +{reward.xp} XP · 🪙 +{reward.coins} BROski$
         </p>
       ) : null}
+      {reward && reward.score !== null ? (
+        <p className="mt-1 text-gray-200">
+          {reward.score === 100 ? 'Quiz: 100%. Every answer right! 🎯' : `Quiz: ${reward.score}%. That's a pass.`}
+        </p>
+      ) : null}
+      {reward && reward.score !== null && reward.score < 100 ? <LookAgain moduleId={moduleId} answers={reward.answers} /> : null}
 
       {next ? (
         <div className="mt-6">
