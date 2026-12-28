@@ -63,6 +63,14 @@ test.describe('/courses/:slug — Module Detail', () => {
     },
   ];
 
+  // Only served by slug, so the courses page in the other tests keeps its two lessons.
+  const steppedModule = {
+    ...modules[0],
+    id: 'mod-stepped',
+    slug: 'stepped',
+    content: '# Module 1\n\nThe intro.\n\n---\n\n## Learn\n\nThe goals.\n\n## Do it\n\n### Step 1\n\nThe doing.',
+  };
+
   let failModuleContentOnce = false;
 
   const installSupabaseMocks = async (
@@ -179,7 +187,7 @@ test.describe('/courses/:slug — Module Detail', () => {
           return;
         }
         if (url.search.includes('slug=eq.')) {
-          const row = modules.find((m) => url.searchParams.get('slug') === `eq.${m.slug}`) ?? modules[0];
+          const row = [...modules, steppedModule].find((m) => url.searchParams.get('slug') === `eq.${m.slug}`) ?? modules[0];
           await fulfillJson(route, asObject ? row : [row]);
           return;
         }
@@ -440,6 +448,55 @@ test.describe('/courses/:slug — Module Detail', () => {
     await expect(page.getByText('Welcome to M2.')).toBeVisible();
     await expect(page.getByTestId('lesson-finish')).toHaveCount(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('shows one step at a time, remembers the place, and ends on the quiz', async ({ page }) => {
+    await loginAsTestUser(page);
+    await navigateClient(page, '/courses/stepped');
+
+    await expect(page.getByText('Part 1 of 4')).toBeVisible();
+    await expect(page.getByText('The intro.')).toBeVisible();
+    await expect(page.getByText('The goals.')).toHaveCount(0);
+    await expect(page.getByTestId('quiz')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /back/i })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Next →' }).click();
+    await expect(page.getByText('The goals.')).toBeVisible();
+    await expect(page.getByText('The intro.')).toHaveCount(0);
+
+    // Leave and come back: same step.
+    await navigateClient(page, '/courses');
+    await expect(page.getByTestId('module-card').first()).toBeVisible();
+    await navigateClient(page, '/courses/stepped');
+    await expect(page.getByText('Part 2 of 4')).toBeVisible();
+
+    // A section title with nothing under it stays with its first step.
+    await page.getByRole('button', { name: 'Next →' }).click();
+    await expect(page.getByRole('heading', { name: 'Do it' })).toBeVisible();
+    await expect(page.getByText('The doing.')).toBeVisible();
+
+    await page.getByRole('button', { name: /on to the quiz/i }).click();
+    await expect(page.getByText('Part 4 of 4')).toBeVisible();
+    await page.getByLabel('4', { exact: true }).check();
+    await page.getByRole('button', { name: /finish lesson/i }).click();
+    await expect(page.getByTestId('lesson-finish')).toContainText('Lesson 1 done!');
+  });
+
+  test('can show the whole lesson instead, and remembers that choice', async ({ page }) => {
+    await loginAsTestUser(page);
+    await navigateClient(page, '/courses/stepped');
+    await page.getByRole('button', { name: /show the whole lesson/i }).click();
+    await expect(page.getByText('The intro.')).toBeVisible();
+    await expect(page.getByText('The doing.')).toBeVisible();
+    await expect(page.getByTestId('quiz')).toBeVisible();
+
+    await navigateClient(page, '/courses');
+    await expect(page.getByTestId('module-card').first()).toBeVisible();
+    await navigateClient(page, '/courses/stepped');
+    await expect(page.getByText('The doing.')).toBeVisible();
+
+    await page.getByRole('button', { name: /one part at a time/i }).click();
+    await expect(page.getByText('Part 1 of 4')).toBeVisible();
   });
 
   test('courses page points at the first unfinished lesson, and only when signed in', async ({ page }) => {
