@@ -32,6 +32,7 @@ const TokensPage = lazy(() => import('./pages/TokensPage'));
 const ShopPage = lazy(() => import('./pages/ShopPage'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Certificate = lazy(() => import('./pages/Certificate'));
+const CourseComplete = lazy(() => import('./pages/CourseComplete'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const Quests = lazy(() => import('./pages/Quests'));
@@ -126,6 +127,14 @@ function App() {
                 <Route path="reset-password" element={<ResetPassword />} />
                 <Route path="pricing" element={<Pricing />} />
                 <Route path="courses" element={<Courses />} />
+                <Route
+                  path="courses/complete"
+                  element={
+                    <PrivateRoute>
+                      <CourseComplete />
+                    </PrivateRoute>
+                  }
+                />
                 <Route path="courses/:slug" element={<CourseModule />} />
                 <Route path="catalog" element={<CourseCatalog />} />
                 <Route path="catalog/:id" element={<CourseDetail />} />

@@ -207,3 +207,29 @@
   .hfz-celebrate,
   .hfz-error-in { animation: none; }
 }
+
+/* Course finished: one confetti burst (components/lesson/Confetti.tsx) */
+.hfz-confetti span {
+  position: absolute;
+  top: -24px;
+  opacity: 0;
+  animation: hfz-confetti-fall 3s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+@keyframes hfz-confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 105vh, 0) rotate(720deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hfz-confetti { display: none; }
+}
+
+/* Printing the certificate prints only the certificate. */
+@media print {
+  body:has(#course-certificate) * { visibility: hidden; }
+  /* One page tall: the hidden page around it would otherwise print extra copies. */
+  html:has(#course-certificate), body:has(#course-certificate) { background: #fff; height: 100vh; overflow: hidden; }
+  /* The body prefix is needed to outrank the rule above. */
+  body #course-certificate, body #course-certificate * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #course-certificate { position: fixed; inset: 0; margin: auto; height: fit-content; }
+}
