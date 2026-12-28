@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Source of frontend/public/og-image.png (the picture shown when the site is shared). Rebuild: node tools/og-image/render.cjs -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: SG; font-weight: 700; src: url(../../frontend/public/fonts/space-grotesk/SpaceGrotesk-Bold.woff2); }
+  @font-face { font-family: Inter; font-weight: 500; src: url(../../frontend/public/fonts/inter/Inter-Medium.woff2); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; color: #f0f4ff; background: #0a0e1a; }
+  svg { position: absolute; inset: 0; }
+  .brand { position: absolute; left: 72px; top: 56px; display: flex; align-items: center; gap: 16px; font: 700 28px SG; }
+  .brand img { width: 56px; height: 56px; border-radius: 50%; }
+  h1 { position: absolute; left: 72px; top: 150px; font: 700 88px/1.02 SG; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: #00d4ff; }
+  p { position: absolute; left: 72px; bottom: 58px; font: 500 28px/1.4 Inter; color: #b9c6e8; }
+  .url { position: absolute; right: 72px; bottom: 58px; font: 700 28px/1.4 SG; color: #f0f4ff; }
+</style>
+<svg viewBox="0 0 1200 630" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="g" x1="700" y1="120" x2="1140" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a855f7" /><stop offset="0.55" stop-color="#a855f7" /><stop offset="1" stop-color="#00d4ff" />
+    </linearGradient>
+  </defs>
+  <path stroke="url(#g)" stroke-width="7" d="M 742 112
+    C 860 40, 1010 60, 1000 150 S 800 250, 790 150 S 960 20, 1060 110 S 1010 290, 900 250 S 790 70, 920 70
+    S 1100 190, 1010 240 S 760 240, 830 130 S 1030 110, 1040 200 S 930 310, 850 290
+    C 790 276, 770 330, 770 372 L 770 452 L 862 452 L 862 412 L 954 412 L 954 372 L 1046 372 L 1046 332 L 1128 332" />
+  <g fill="#0a0e1a" stroke="#00d4ff" stroke-width="6">
+    <circle cx="816" cy="452" r="11" /><circle cx="908" cy="412" r="11" /><circle cx="1000" cy="372" r="11" />
+  </g>
+  <circle cx="1128" cy="332" r="19" fill="#10f5a0" />
+  <path d="M1119 332.500l6.500 6.500 12-13" stroke="#0a0e1a" stroke-width="5" />
+</svg>
+<div class="brand"><img src="../../frontend/public/hyperfocus-zone-logo.webp" alt="" />Hyper Vibe Coding Course</div>
+<h1>Built for<br />brains that<br /><em>build differently</em></h1>
+<p>Learn to build real apps with AI.<br />Made for ADHD, dyslexic and autistic minds.</p>
+<div class="url">hypervibe.online</div>

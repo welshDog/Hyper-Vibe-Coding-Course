@@ -239,10 +239,12 @@ export default function PaymentSuccess() {
                 </HVZButton>
               </Link>
               <a
-                href="mailto:support@hypervibecourses.com"
+                href="https://discord.gg/PSBHyvx86T"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="text-sm text-hfz-cyan hover:text-hfz-violet-light transition-colors"
               >
-                Contact support →
+                Get help on Discord →
               </a>
             </div>
           </div>
