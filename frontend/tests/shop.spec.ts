@@ -252,7 +252,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('loads shop with item categories and balance', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { tier: 'bronze', balance: 1000 });
     await loginAndGoToShop(page);
 
@@ -265,7 +265,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('price_gbp renders when present; absent items show no GBP text', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { balance: 2000 });
     await loginAndGoToShop(page);
 
@@ -281,7 +281,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('silver tier — discounted price and tier label shown', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { tier: 'silver', balance: 2000 });
     await loginAndGoToShop(page);
 
@@ -292,7 +292,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('gold tier discount — frame at −10%', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { tier: 'gold', balance: 2000 });
     await loginAndGoToShop(page);
 
@@ -302,18 +302,17 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('insufficient funds — buy button disabled', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     // balance 10, frame costs 500
     await installMocks(page, () => purchases, { tier: 'bronze', balance: 10 });
     await loginAndGoToShop(page);
 
-    const frameCard = page.getByText('Gold Frame').locator('../..').locator('..');
     await expect(page.getByTitle(/Need \d+ more BROski\$/).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test('buy → confirm modal opens with correct price → cancel → no purchase', async ({ page }) => {
     let purchaseCalled = false;
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { tier: 'bronze', balance: 2000 });
 
     // Edge function should NOT be called
@@ -438,7 +437,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('edge function error → error notification shown', async ({ page }) => {
-    let purchases: unknown[] = [];
+    const purchases: unknown[] = [];
     await installMocks(page, () => purchases, { balance: 2000 });
 
     await page.route('**/functions/v1/shop-purchase', async (route) => {
@@ -540,7 +539,7 @@ test.describe('BROski$ Shop', () => {
   });
 
   test('agent access polling — pending transitions to provisioned on next fetch', async ({ page }) => {
-    let pollCount = 0;
+    let provisioned = false;
     const pendingPurchase = {
       id: 'purchase-agent-poll', item_id: ITEMS.agent.id,
       spent_tokens: 300, purchased_at: new Date().toISOString(),
@@ -557,11 +556,7 @@ test.describe('BROski$ Shop', () => {
     };
 
     // Start with pending purchase already in the DB
-    const getPurchases = () => {
-      pollCount++;
-      if (pollCount <= 2) return [pendingPurchase];
-      return [provisionedPurchase];
-    };
+    const getPurchases = () => [provisioned ? provisionedPurchase : pendingPurchase];
 
     await installMocks(page, getPurchases, { balance: 2000 });
     // No buy needed — purchase pre-exists in mock
@@ -576,8 +571,9 @@ test.describe('BROski$ Shop', () => {
     // Initially shows pending spinner
     await expect(page.getByText(/Spinning up your sandbox/i)).toBeVisible({ timeout: 10_000 });
 
-    // Advance clock past the 6s poll interval (twice to get past pollCount ≤ 2)
-    await page.clock.fastForward(6_001);
+    // Provisioning finishes, then the next 6s poll picks it up. Flipped here rather than after
+    // N fetches: the page fetches a varying number of times while the login settles.
+    provisioned = true;
     await page.clock.fastForward(6_001);
 
     // Should now show "Open Mission Control" link
