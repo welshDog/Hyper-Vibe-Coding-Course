@@ -39,8 +39,8 @@ test('landing page has correct title and hero CTA', async ({ page }) => {
 
   await expect(page).toHaveTitle(/Hyper Vibe Coding Course/);
 
-  // Hero primary CTA — the waitlist email submit button ("Let's GO")
-  const heroCta = page.getByRole('button', { name: /Let's GO/i }).first();
+  // Hero primary CTA — the link to pricing ("Get Vibe Coding")
+  const heroCta = page.getByRole('link', { name: /Get Vibe Coding/i }).first();
   await expect(heroCta).toBeVisible();
 
   // Hero secondary CTA — the free Vibe Lab link (no signup needed)
