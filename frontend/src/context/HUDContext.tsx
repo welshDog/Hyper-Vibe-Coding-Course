@@ -76,11 +76,8 @@ export function HUDProvider({ children, userId }: HUDProviderProps) {
           .eq('user_id', userId),
       ]);
 
-      if (!userXp) {
-        await supabase.from('user_xp').insert({ user_id: userId });
-      } else {
-        setXP(userXp.total_xp ?? 0);
-      }
+      // A new student has no XP row until complete_module() makes one.
+      if (userXp) setXP(userXp.total_xp ?? 0);
 
       if (finished) setStreak(lessonStreak(finished.map((row) => row.completed_at)));
       setTokens(userProfile?.broski_tokens ?? 0);

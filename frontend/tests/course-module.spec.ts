@@ -633,6 +633,20 @@ test.describe('/courses/:slug — Module Detail', () => {
     await expect(page.getByText('2-day streak')).toBeVisible();
   });
 
+  test('a new student with no XP row never makes the browser write XP', async ({ page }) => {
+    await loginAsTestUser(page);
+    const methods: string[] = [];
+    await page.route('**/rest/v1/user_xp**', (route) => {
+      methods.push(route.request().method());
+      return fulfillJson(route, []);
+    });
+    await page.goto('/courses');
+    await expect(page.getByText('0 / 100')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(methods.length).toBeGreaterThan(0);
+    expect(methods.filter((m) => m !== 'GET')).toEqual([]);
+  });
+
   test('courses page does not guess a next lesson for signed-out visitors', async ({ page }) => {
     await installSupabaseMocks(page, { authenticated: false });
     await page.goto('/courses');
