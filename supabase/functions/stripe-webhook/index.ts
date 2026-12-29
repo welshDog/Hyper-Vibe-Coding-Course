@@ -21,6 +21,24 @@ const PRICE_TO_TIER: Record<string, { tier: string; tokens: number; modules: num
   'price_1TbUk22LoEeIEPVEB6hpSFZt': { tier: 'hyper_legend', tokens: 2500, modules: [1,2,3,4,5,6,7,8,9,10,11,12] },
 };
 
+// The monthly prices above. Every other price is a one-off, owned for good.
+const MONTHLY_PRICES = new Set([
+  'price_1TbUjT2LoEeIEPVECfWtHePf',
+  'price_1TbUjl2LoEeIEPVEKKa17fza',
+  'price_1TbUk22LoEeIEPVEB6hpSFZt',
+]);
+
+// Bigger plans give more tokens, so tokens double as the plan's rank.
+function planRank(tier: string | null): number {
+  return Object.values(PRICE_TO_TIER).find((plan) => plan.tier === tier)?.tokens ?? 0;
+}
+
+// Newer Stripe API versions moved the price ID on an invoice line.
+function invoicePriceId(invoice: Stripe.Invoice): string | undefined {
+  const line = invoice.lines?.data?.[0] as any;
+  return line?.price?.id ?? line?.pricing?.price_details?.price;
+}
+
 serve(async (req: Request) => {
   // TEST/LIVE dual-mode: each `_TEST` var falls back to the original
   // unsuffixed env var name so this deploys without breaking the
@@ -140,6 +158,7 @@ serve(async (req: Request) => {
     'checkout.session.completed',
     'payment_intent.succeeded',
     'customer.subscription.created',
+    'customer.subscription.deleted',
     'invoice.payment_succeeded',
     'charge.refunded',
     'charge.dispute.created',
@@ -230,7 +249,7 @@ serve(async (req: Request) => {
   if (event.type === 'customer.subscription.created' || event.type === 'invoice.payment_succeeded') {
     const invoice = event.data.object as Stripe.Invoice;
     const customerEmail = invoice.customer_email;
-    const priceId = invoice.lines?.data?.[0]?.price?.id;
+    const priceId = invoicePriceId(invoice);
     // customer.subscription.created's object is actually a Subscription, not
     // an Invoice, so payment_intent won't resolve there — falls back to the
     // event id, which is only used if the user-lookup fallback path fires.
@@ -241,6 +260,19 @@ serve(async (req: Request) => {
 
     if (customerEmail && priceId && PRICE_TO_TIER[priceId]) {
       await awardTokensAndUnlock(supabase, customerEmail, priceId, null, event.id, invoicePaymentIntentId, invoice.id);
+    }
+  }
+
+  // ✓ A monthly plan has ended
+  if (event.type === 'customer.subscription.deleted') {
+    const subscription = event.data.object as Stripe.Subscription;
+    const priceId = subscription.items?.data?.[0]?.price?.id;
+    if (priceId && PRICE_TO_TIER[priceId]) {
+      const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
+      const customer = await stripe.customers.retrieve(customerId);
+      const customerEmail = 'email' in customer ? customer.email : null;
+      if (customerEmail) await endMonthlyPlan(supabase, stripe, customerEmail);
+      else console.error('❌ Subscription ended: no email on customer', { customerId, eventId: event.id });
     }
   }
 
@@ -279,7 +311,7 @@ async function awardTokensAndUnlock(
 
   const { data: profile, error: profileError } = await supabase
     .from('users')
-    .select('id')
+    .select('id, subscription_tier, subscription_status')
     .eq('email', email)
     .single();
 
@@ -297,21 +329,7 @@ async function awardTokensAndUnlock(
 
   const userId = profile.id;
 
-  // 2️⃣ Upgrade subscription tier
-  const { error: updateError } = await supabase
-    .from('users')
-    .update({
-      subscription_tier: config.tier,
-      subscription_status: 'active',
-    })
-    .eq('id', userId);
-
-  if (updateError) {
-    console.error('❌ Failed to update user:', updateError);
-    return;
-  }
-
-  // 3️⃣ Award the tokens. award_tokens() logs the row and adds the coins in one
+  // 2️⃣ Award the tokens. award_tokens() logs the row and adds the coins in one
   // step, and pays nothing if this paymentRef has been paid before.
   const { data: award, error: awardError } = await supabase.rpc('award_tokens', {
     p_user_id: userId,
@@ -323,15 +341,84 @@ async function awardTokensAndUnlock(
 
   if (awardError) console.error('❌ Failed to award tokens:', awardError);
 
+  // A repeat message must not bring back a plan or course that was refunded since.
+  const isNewPayment = Boolean(awardError) || award?.awarded === true;
+
+  // 3️⃣ Set the plan, unless the buyer already has a bigger one
+  const currentRank = profile.subscription_status === 'active' ? planRank(profile.subscription_tier) : 0;
+  if (isNewPayment && config.tokens >= currentRank) {
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ subscription_tier: config.tier, subscription_status: 'active' })
+      .eq('id', userId);
+    if (updateError) console.error('❌ Failed to update user:', updateError);
+  }
+
   // 4️⃣ Enroll the buyer
-  await enrollUser(supabase, userId, courseId);
+  await enrollUser(supabase, userId, courseId, isNewPayment);
 
   const coins = awardError ? '⚠️ No BROski$ added' : award?.awarded ? `✅ Awarded ${config.tokens} BROski$` : '↩️ Already paid, no extra BROski$';
   console.log(`${coins} to ${email} | Tier: ${config.tier} | Modules: ${config.modules.join(', ')}`);
 }
 
 // =============================================================
-// REVOKE: Set enrollments.status = revoked on refund/dispute
+// CANCEL: Drop to the best plan the buyer still pays for or owns
+// =============================================================
+async function endMonthlyPlan(
+  supabase: ReturnType<typeof createClient>,
+  stripe: Stripe,
+  email: string
+) {
+  const { data: profile, error } = await supabase
+    .from('users')
+    .select('id')
+    .eq('email', email)
+    .single();
+
+  if (error || !profile) {
+    console.error('❌ Cancel: user not found for email:', email);
+    return;
+  }
+
+  // Throwing gives Stripe a 500, so it sends the message again later.
+  const { data: history, error: historyError } = await supabase
+    .from('token_transactions')
+    .select('reason')
+    .eq('user_id', profile.id)
+    .order('created_at', { ascending: false });
+  if (historyError) throw new Error(`Failed to read past purchases: ${historyError.message}`);
+
+  // One-off plans bought since the last refund
+  const prices: string[] = [];
+  for (const { reason } of history ?? []) {
+    if (reason.includes('Access revoked')) break;
+    const price = reason.match(/Stripe price (price_\w+)/)?.[1];
+    if (price && !MONTHLY_PRICES.has(price)) prices.push(price);
+  }
+
+  // Subscriptions still running. Each checkout can make a new Stripe customer.
+  const customers = await stripe.customers.list({ email, limit: 100 });
+  for (const customer of customers.data) {
+    const active = await stripe.subscriptions.list({ customer: customer.id, status: 'active' });
+    for (const subscription of active.data) prices.push(subscription.items.data[0]?.price.id);
+  }
+
+  const best = prices
+    .map((price) => PRICE_TO_TIER[price])
+    .filter(Boolean)
+    .sort((a, b) => b.tokens - a.tokens)[0];
+
+  const { error: updateError } = await supabase
+    .from('users')
+    .update({ subscription_tier: best?.tier ?? null, subscription_status: best ? 'active' : 'cancelled' })
+    .eq('id', profile.id);
+  if (updateError) throw new Error(`Failed to end plan: ${updateError.message}`);
+
+  console.log(`👋 Monthly plan ended for ${email} | Plan now: ${best?.tier ?? 'none'}`);
+}
+
+// =============================================================
+// REVOKE: End the plan and set enrollments.status = revoked on refund/dispute
 // =============================================================
 async function revokeAccess(
   supabase: ReturnType<typeof createClient>,
@@ -361,6 +448,12 @@ async function revokeAccess(
     return;
   }
 
+  const { error: planError } = await supabase
+    .from('users')
+    .update({ subscription_tier: null, subscription_status: 'refunded' })
+    .eq('id', profile.id);
+  if (planError) console.error('❌ Failed to end plan:', planError);
+
   // Log the revoke
   await supabase.from('token_transactions').insert({
     user_id: profile.id,
@@ -379,7 +472,9 @@ async function revokeAccess(
 async function enrollUser(
   supabase: ReturnType<typeof createClient>,
   userId: string,
-  courseId: string | null
+  courseId: string | null,
+  /** Give back a course that was revoked by an earlier refund. */
+  restoreRevoked: boolean
 ) {
   const ids = await resolveCourseIds(supabase, courseId);
   if (ids.length === 0) return;
@@ -388,12 +483,18 @@ async function enrollUser(
   for (const cid of ids) {
     const { data: existing } = await supabase
       .from('enrollments')
-      .select('id')
+      .select('id, status')
       .eq('user_id', userId)
       .eq('course_id', cid)
       .maybeSingle()
 
-    if (existing) continue
+    if (existing) {
+      if (restoreRevoked && existing.status === 'revoked') {
+        const { error } = await supabase.from('enrollments').update({ status: 'active' }).eq('id', existing.id)
+        if (error) console.error('❌ Failed to restore enrollment:', error)
+      }
+      continue
+    }
 
     const { error } = await supabase.from('enrollments').insert({
       user_id: userId,
@@ -425,7 +526,7 @@ async function enrollVerifiedBuyer(
     return;
   }
 
-  await enrollUser(supabase, profile.id, courseId);
+  await enrollUser(supabase, profile.id, courseId, true);
 }
 
 async function logUnmatchedPayment(
