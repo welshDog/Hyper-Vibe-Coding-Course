@@ -45,13 +45,13 @@ export default function HyperfocusHtmlCss() {
         </ul>
       </section>
 
-      <div className="mt-10 flex items-center justify-between">
-        <span className="text-3xl font-black text-white">£19.99</span>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <span className="text-3xl font-black text-white">Coming soon</span>
         <Link
-          to="/register"
+          to="/courses"
           className="bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-6 py-3 rounded-xl transition"
         >
-          Start This Track →
+          See the course that&apos;s open now →
         </Link>
       </div>
 
