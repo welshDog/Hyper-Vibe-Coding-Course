@@ -465,7 +465,7 @@ export default function Dashboard() {
                             </Link>
                           )}
                           <Link
-                            to={`/learn/${enrollment.course_id}`}
+                            to="/courses"
                             className="no-underline"
                           >
                             <HVZButton variant={isComplete ? 'ghost' : 'primary'} size="sm">
