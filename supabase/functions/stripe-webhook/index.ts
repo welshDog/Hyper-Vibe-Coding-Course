@@ -7,6 +7,7 @@ import { serve } from 'https://deno.land/std@0.220.1/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import Stripe from 'https://esm.sh/stripe@16.6.0?target=deno';
 import { resolveSupabaseAdminKey } from '../_shared/supabaseAdminKey.mjs';
+import { resolveCourseIds } from './courseIds.mjs';
 
 // Price ID → tier config (mirrors stripe/products.config.ts)
 const PRICE_TO_TIER: Record<string, { tier: string; tokens: number; modules: number[] }> = {
@@ -367,18 +368,6 @@ async function revokeAccess(
 // =============================================================
 // Enrollment — the single trusted grant path (post payment-verify)
 // =============================================================
-async function resolveCourseIds(
-  supabase: ReturnType<typeof createClient>,
-  courseId: string | null
-): Promise<string[]> {
-  if (courseId) return [courseId];
-  const { data: courses } = await supabase
-    .from('courses')
-    .select('id')
-    .eq('is_active', true);
-  return (courses ?? []).map((c: { id: string }) => c.id);
-}
-
 async function enrollUser(
   supabase: ReturnType<typeof createClient>,
   userId: string,
