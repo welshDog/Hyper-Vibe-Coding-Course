@@ -234,8 +234,19 @@ test.describe('Enrollment & Learning', () => {
       if (url.pathname.startsWith('/rest/v1/enrollments')) {
         const method = request.method();
 
-        // Enrollment upsert (POST with on-conflict header)
+        // Like the real rules: a student may only name themselves and the course,
+        // and may not overwrite an enrolment that is already there.
         if (method === 'POST') {
+          const sent = Object.keys(JSON.parse(request.postData() ?? '{}')).sort();
+          const overwrites = (request.headers()['prefer'] ?? '').includes('resolution=');
+          if (overwrites || sent.join() !== 'course_id,user_id') {
+            await fulfillJson(route, { code: '42501', message: 'permission denied for table enrollments' }, 403);
+            return;
+          }
+          if (isEnrolled) {
+            await fulfillJson(route, { code: '23505', message: 'duplicate key value' }, 409);
+            return;
+          }
           isEnrolled = true;
           const payload = {
             id: 'enrollment-1',
@@ -362,6 +373,15 @@ test.describe('Enrollment & Learning', () => {
     await enrollButton.click();
 
     // Should navigate to lesson player
+    await expect(page).toHaveURL(/\/learn\//, { timeout: 10_000 });
+  });
+
+  test('enrolling again from an old tab still opens the course', async ({ page }) => {
+    await navigateClient(page, '/catalog/1');
+    const enrollButton = page.getByRole('button', { name: /let's go.*free/i });
+    await expect(enrollButton).toBeVisible({ timeout: 15_000 });
+    isEnrolled = true; // joined in another tab
+    await enrollButton.click();
     await expect(page).toHaveURL(/\/learn\//, { timeout: 10_000 });
   });
 
