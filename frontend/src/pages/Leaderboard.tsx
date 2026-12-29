@@ -8,7 +8,6 @@ interface LeaderboardRow {
   avatar_url: string | null;
   level: number;
   total_xp: number;
-  streak_days: number;
 }
 
 function normalizeName(value: string) {
@@ -49,7 +48,7 @@ export default function Leaderboard() {
       setError(null);
       const { data, error } = await supabase
         .from('leaderboard')
-        .select('rank, display_name, avatar_url, level, total_xp, streak_days')
+        .select('rank, display_name, avatar_url, level, total_xp')
         .order('rank', { ascending: true })
         .limit(50);
 
@@ -93,7 +92,7 @@ export default function Leaderboard() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-white">Leaderboard</h1>
         <p className="text-purple-300 text-sm mt-2">
-          Rank up by stacking XP and keeping the streak alive.
+          Rank up by finishing lessons and quests.
         </p>
       </div>
 
@@ -105,7 +104,6 @@ export default function Leaderboard() {
               <th className="px-4 py-3 font-semibold">Name</th>
               <th className="px-4 py-3 font-semibold">Level</th>
               <th className="px-4 py-3 font-semibold">XP</th>
-              <th className="px-4 py-3 font-semibold">Streak</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
@@ -142,15 +140,12 @@ export default function Leaderboard() {
                   <td className="px-4 py-3 text-yellow-300 font-semibold">
                     {row.total_xp.toLocaleString()}
                   </td>
-                  <td className="px-4 py-3 text-purple-200">
-                    {row.streak_days} days
-                  </td>
                 </tr>
               );
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-gray-300 text-center">
+                <td colSpan={4} className="px-4 py-8 text-gray-300 text-center">
                   No one on the leaderboard yet.
                 </td>
               </tr>

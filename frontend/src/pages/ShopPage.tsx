@@ -1049,7 +1049,7 @@ export default function ShopPage() {
                   Earn more BROski$
                 </p>
                 <p className="text-sm text-hfz-text-secondary mt-1 leading-relaxed">
-                  Complete lessons (+10), finish modules (+50), hit a 7-day streak (+100), or grab a token pack from the{' '}
+                  Finish lessons and Vibe Labs levels, or grab a token pack from the{' '}
                   <a
                     href="/tokens"
                     className="text-hfz-cyan hover:text-hfz-violet-light transition-colors font-semibold"

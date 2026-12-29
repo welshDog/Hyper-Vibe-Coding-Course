@@ -11,7 +11,7 @@ export function HUD() {
   const hasSession = !!userId;
   const tokensDisplay = useCounterTween(tokens);
 
-  const xpPercent = Math.min((xp / maxXP) * 100, 100);
+  const xpPercent = maxXP === null ? 100 : Math.min((xp / maxXP) * 100, 100);
   const isEarning = pendingTokens !== null;
 
   return (
@@ -32,7 +32,7 @@ export function HUD() {
           <div className="flex-1 max-w-md" aria-hidden={!hasSession}>
             <div className="flex justify-between text-xs text-gray-400 mb-1">
               <span className="text-purple-300 font-semibold">XP</span>
-              <span>{xp.toLocaleString()} / {maxXP.toLocaleString()}</span>
+              <span>{maxXP === null ? `${xp.toLocaleString()} · Top level 🏆` : `${xp.toLocaleString()} / ${maxXP.toLocaleString()}`}</span>
             </div>
             <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
               <div
@@ -54,18 +54,20 @@ export function HUD() {
             <span className="text-yellow-400 text-sm">🪙</span>
             <span
               data-hud-broski
-              className={`font-bold text-sm font-mono ${hasSession ? 'text-yellow-300' : 'text-yellow-500/60'}`}
+              className={`font-bold text-sm font-mono ${hasSession ? 'text-yellow-300' : 'text-yellow-400'}`}
             >
               {hasSession ? tokensDisplay.toLocaleString() : '—'}
             </span>
-            <span className="text-yellow-500/60 text-xs">BROski$</span>
+            <span className="text-yellow-400 text-xs">BROski$</span>
           </div>
 
-          {/* Streak */}
-          <div className="flex items-center gap-1.5 bg-orange-500/10 border border-orange-500/30 rounded-full px-3 py-1 shrink-0" aria-hidden={!hasSession}>
-            <span className="text-lg leading-none">{streak > 0 ? '🔥' : '❄️'}</span>
-            <span className="text-orange-300 font-bold text-sm">{streak}-day streak</span>
-          </div>
+          {/* Streak: only shown when there is one, so a break never looks like a failure */}
+          {hasSession && streak > 0 && (
+            <div className="flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full px-3 py-1 shrink-0">
+              <span className="text-lg leading-none" aria-hidden="true">🔥</span>
+              <span className="text-cyan-300 font-bold text-sm">{streak}-day streak</span>
+            </div>
+          )}
         </div>
       </div>
 

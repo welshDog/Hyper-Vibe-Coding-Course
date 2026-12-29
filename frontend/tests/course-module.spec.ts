@@ -613,6 +613,26 @@ test.describe('/courses/:slug — Module Detail', () => {
     await expect(page).toHaveURL(/\/courses\/m2$/);
   });
 
+  test('top bar shows a real streak, and a finished look at the top level', async ({ page }) => {
+    await loginAsTestUser(page);
+    // The database says 3 days here, but no lesson has been finished.
+    await expect(page.getByText('350 / 500')).toBeVisible();
+    await expect(page.getByText(/-day streak/)).toHaveCount(0);
+
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+    await page.route('**/rest/v1/module_completions**', (route) =>
+      fulfillJson(route, [now, yesterday].map((d, n) => ({ module_id: `mod-${n + 1}`, completed_at: d.toISOString() }))),
+    );
+    await page.route('**/rest/v1/user_xp**', (route) => {
+      const row = { user_id: user.id, total_xp: 4005, level: 8 };
+      return fulfillJson(route, wantsObject(route) ? row : [row]);
+    });
+    await page.goto('/courses');
+    await expect(page.getByText('4,005 · Top level')).toBeVisible();
+    await expect(page.getByText('2-day streak')).toBeVisible();
+  });
+
   test('courses page does not guess a next lesson for signed-out visitors', async ({ page }) => {
     await installSupabaseMocks(page, { authenticated: false });
     await page.goto('/courses');
