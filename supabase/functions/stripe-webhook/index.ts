@@ -183,9 +183,13 @@ serve(async (req: Request) => {
       typeof session.payment_intent === 'string'
         ? session.payment_intent
         : session.payment_intent?.id ?? session.id
+    // Stripe also sends invoice.payment_succeeded for a subscription checkout.
+    // Both messages know the invoice ID, so it marks them as one payment.
+    const paymentRef =
+      (typeof session.invoice === 'string' ? session.invoice : session.invoice?.id) ?? sessionPaymentIntentId
 
     if (customerEmail && priceId && PRICE_TO_TIER[priceId]) {
-      await awardTokensAndUnlock(supabase, customerEmail, priceId, courseId, event.id, sessionPaymentIntentId);
+      await awardTokensAndUnlock(supabase, customerEmail, priceId, courseId, event.id, sessionPaymentIntentId, paymentRef);
     } else {
       await logUnmatchedPayment(supabase, {
         userEmail: customerEmail ?? null,
@@ -210,7 +214,7 @@ serve(async (req: Request) => {
     const courseId = (intent as any).metadata?.course_id ?? null;
 
     if (customerEmail && priceId && PRICE_TO_TIER[priceId]) {
-      await awardTokensAndUnlock(supabase, customerEmail, priceId, courseId, event.id, intent.id);
+      await awardTokensAndUnlock(supabase, customerEmail, priceId, courseId, event.id, intent.id, intent.id);
     } else {
       await logUnmatchedPayment(supabase, {
         userEmail: customerEmail ?? null,
@@ -236,7 +240,7 @@ serve(async (req: Request) => {
         : (invoice as any).payment_intent?.id ?? event.id
 
     if (customerEmail && priceId && PRICE_TO_TIER[priceId]) {
-      await awardTokensAndUnlock(supabase, customerEmail, priceId, null, event.id, invoicePaymentIntentId);
+      await awardTokensAndUnlock(supabase, customerEmail, priceId, null, event.id, invoicePaymentIntentId, invoice.id);
     }
   }
 
@@ -266,14 +270,16 @@ async function awardTokensAndUnlock(
   priceId: string,
   courseId: string | null,
   eventId: string,
-  stripePaymentIntentId: string
+  stripePaymentIntentId: string,
+  /** Same value for every Stripe message about one payment, so coins are paid once. */
+  paymentRef: string
 ) {
   const config = PRICE_TO_TIER[priceId];
   if (!config) return;
 
   const { data: profile, error: profileError } = await supabase
     .from('users')
-    .select('id, broski_tokens')
+    .select('id')
     .eq('email', email)
     .single();
 
@@ -290,13 +296,11 @@ async function awardTokensAndUnlock(
   }
 
   const userId = profile.id;
-  const currentTokens = profile.broski_tokens ?? 0;
 
-  // 2️⃣ Award tokens + upgrade subscription tier
+  // 2️⃣ Upgrade subscription tier
   const { error: updateError } = await supabase
     .from('users')
     .update({
-      broski_tokens: currentTokens + config.tokens,
       subscription_tier: config.tier,
       subscription_status: 'active',
     })
@@ -307,19 +311,23 @@ async function awardTokensAndUnlock(
     return;
   }
 
-  // 3️⃣ Log the transaction — FIXED column names: reason + source_id
-  await supabase.from('token_transactions').insert({
-    user_id: userId,
-    amount: config.tokens,
-    reason: `💰 ${config.tier} tier purchase — Stripe price ${priceId}`,
-    source_id: eventId,
-    created_at: new Date().toISOString(),
+  // 3️⃣ Award the tokens. award_tokens() logs the row and adds the coins in one
+  // step, and pays nothing if this paymentRef has been paid before.
+  const { data: award, error: awardError } = await supabase.rpc('award_tokens', {
+    p_user_id: userId,
+    p_amount: config.tokens,
+    p_reason: `💰 ${config.tier} tier purchase — Stripe price ${priceId}`,
+    p_stripe_payment_intent_id: paymentRef,
+    p_source_id: eventId,
   });
+
+  if (awardError) console.error('❌ Failed to award tokens:', awardError);
 
   // 4️⃣ Enroll the buyer
   await enrollUser(supabase, userId, courseId);
 
-  console.log(`✅ Awarded ${config.tokens} BROski$ to ${email} | Tier: ${config.tier} | Modules: ${config.modules.join(', ')}`);
+  const coins = awardError ? '⚠️ No BROski$ added' : award?.awarded ? `✅ Awarded ${config.tokens} BROski$` : '↩️ Already paid, no extra BROski$';
+  console.log(`${coins} to ${email} | Tier: ${config.tier} | Modules: ${config.modules.join(', ')}`);
 }
 
 // =============================================================
