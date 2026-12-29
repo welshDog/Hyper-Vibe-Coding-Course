@@ -269,7 +269,7 @@ function Hero() {
           >
             A gamified coding course made for ADHD, dyslexic, and autistic minds. Short lessons. Real ships. Real XP. Real BROski$. No shame, no walls of text — just momentum.
           </p>
-          <Link to="/pricing" style={{ textDecoration: 'none', display: 'inline-block' }}>
+          <Link to="/courses" style={{ textDecoration: 'none', display: 'inline-block' }}>
             <HVZButton variant="primary" size="lg">
               Get Vibe Coding <ArrowRight size={16} />
             </HVZButton>
@@ -689,11 +689,11 @@ function FinalCTA() {
             margin: '0 auto 32px',
           }}
         >
-          Pick a tier, get instant access, and start shipping today.
+          All 30 lessons are free. Start with lesson 1 today.
         </p>
-        <Link to="/pricing" style={{ textDecoration: 'none' }}>
+        <Link to="/courses" style={{ textDecoration: 'none' }}>
           <HVZButton variant="primary" size="lg">
-            See pricing <Rocket size={16} />
+            Start learning <Rocket size={16} />
           </HVZButton>
         </Link>
         <p style={{ marginTop: 24, fontSize: 13, color: 'var(--color-text-secondary)' }}>

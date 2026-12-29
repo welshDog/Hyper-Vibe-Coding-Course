@@ -250,7 +250,7 @@ export default function Welcome() {
             </HVZCard>
 
             <HVZCard padding={24}>
-              <HVZTag color="gold">PREMIUM</HVZTag>
+              <HVZTag color="gold">FREE</HVZTag>
               <h3
                 className="font-display font-bold text-lg text-hfz-text-primary mt-3 mb-2"
                 style={{ background: 'none', WebkitTextFillColor: 'unset' }}
@@ -259,11 +259,11 @@ export default function Welcome() {
               </h3>
               <p className="text-sm text-hfz-text-secondary leading-relaxed mb-5">
                 The flagship. 30 modules, agents, dNFTs, and a graduation
-                certificate. £49 — pay once, learn forever.
+                certificate. All of it is free.
               </p>
-              <Link to="/pricing" className="no-underline">
+              <Link to="/courses" className="no-underline">
                 <HVZButton variant="ghost" size="md" fullWidth>
-                  See plans &amp; pricing
+                  Start lesson 1
                   <ArrowRight className="h-4 w-4" />
                 </HVZButton>
               </Link>

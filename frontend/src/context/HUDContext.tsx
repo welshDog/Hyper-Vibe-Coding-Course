@@ -1,9 +1,11 @@
 import { createContext, useState, useEffect, useRef, useCallback, useContext, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
+import { lessonStreak } from '../lib/streak';
 
 interface HUDState {
   xp: number;
-  maxXP: number;
+  /** XP needed for the next level, or null at the top level. */
+  maxXP: number | null;
   tokens: number;
   tokensLoading: boolean;
   streak: number;
@@ -32,14 +34,10 @@ interface HUDProviderProps {
 // Dashboard.tsx's levelThresholds.
 const LEVEL_THRESHOLDS = [0, 100, 250, 500, 1000, 2000, 2750, 4000];
 
-/** XP needed to reach the next level, or the level-8 ceiling once maxed —
- *  never a static number, or this silently breaks again as the ceiling
- *  moves (this file's `maxXP` was previously a hardcoded 1000 that never
- *  updated, so the HUD bar showed a nonsensical "1,925 / 1,000" once any
- *  learner passed 1,000 XP). */
-function nextXpFloor(totalXp: number): number {
-  const next = LEVEL_THRESHOLDS.find((floor) => floor > totalXp);
-  return next ?? LEVEL_THRESHOLDS[LEVEL_THRESHOLDS.length - 1];
+/** XP needed to reach the next level, or null once there is no next level,
+ *  so the bar never shows something like "4,005 / 4,000". */
+function nextXpFloor(totalXp: number): number | null {
+  return LEVEL_THRESHOLDS.find((floor) => floor > totalXp) ?? null;
 }
 
 export function HUDProvider({ children, userId }: HUDProviderProps) {
@@ -60,10 +58,10 @@ export function HUDProvider({ children, userId }: HUDProviderProps) {
     if (!userId) return;
     setTokensLoading(true);
     try {
-      const [{ data: userXp }, { data: userProfile }] = await Promise.all([
+      const [{ data: userXp }, { data: userProfile }, { data: finished }] = await Promise.all([
         supabase
           .from('user_xp')
-          .select('total_xp, streak_days')
+          .select('total_xp')
           .eq('user_id', userId)
           .maybeSingle(),
         supabase
@@ -71,15 +69,20 @@ export function HUDProvider({ children, userId }: HUDProviderProps) {
           .select('broski_tokens')
           .eq('id', userId)
           .maybeSingle(),
+        // user_xp.streak_days is never counted by the database, so work it out.
+        supabase
+          .from('module_completions')
+          .select('completed_at')
+          .eq('user_id', userId),
       ]);
 
       if (!userXp) {
         await supabase.from('user_xp').insert({ user_id: userId });
       } else {
         setXP(userXp.total_xp ?? 0);
-        setStreak(userXp.streak_days ?? 0);
       }
 
+      if (finished) setStreak(lessonStreak(finished.map((row) => row.completed_at)));
       setTokens(userProfile?.broski_tokens ?? 0);
     } catch {
       // silently fail — HUD still renders with cached state

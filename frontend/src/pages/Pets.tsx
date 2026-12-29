@@ -555,7 +555,7 @@ export default function Pets() {
                 </p>
                 <p className="text-xs text-pet-ink-soft leading-relaxed">
                   Quests, course modules, and rift events drop XP into your HUD.
-                  Daily logins keep your streak alive.
+                  Finish a lesson each day to grow your streak.
                 </p>
               </li>
               <li className="flex flex-col gap-1.5">
