@@ -128,6 +128,7 @@ export default function Courses() {
 
   const carryOn =
     user && completionsFor === user.id ? firstUnfinished(sortedModules, completedModuleIds) : null;
+  const allDone = Boolean(user && completionsFor === user.id && sortedModules.length > 0 && !carryOn);
 
   return (
     <div className="bg-hfz-space-black min-h-screen py-12 sm:py-16">
@@ -204,6 +205,26 @@ export default function Courses() {
                 >
                   <HVZButton variant="primary" size="lg">
                     Start lesson {lessonNumber(carryOn.code)} →
+                  </HVZButton>
+                </Link>
+              </div>
+            </HVZCard>
+          </div>
+        ) : null}
+
+        {allDone ? (
+          <div className="mb-10" data-testid="all-done">
+            <HVZCard padding={24} glow="mint">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                <h2
+                  className="font-display font-bold text-2xl text-hfz-text-primary m-0"
+                  style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+                >
+                  🏆 You finished the whole course
+                </h2>
+                <Link to="/courses/complete" className="no-underline shrink-0">
+                  <HVZButton variant="primary" size="lg">
+                    See your certificate →
                   </HVZButton>
                 </Link>
               </div>

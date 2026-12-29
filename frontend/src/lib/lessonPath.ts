@@ -21,6 +21,12 @@ export function lessonAfter<T extends { code: string }>(lessons: T[], code: stri
   return inLessonOrder(lessons).find((l) => lessonNumber(l.code) > lessonNumber(code)) ?? null;
 }
 
+/** Where to go after finishing `code`: the next unfinished lesson, looping back to any skipped ones. */
+export function nextUnfinished<T extends { id: string; code: string }>(lessons: T[], doneIds: Set<string>, code: string): T | null {
+  const open = inLessonOrder(lessons).filter((l) => !doneIds.has(l.id));
+  return open.find((l) => lessonNumber(l.code) > lessonNumber(code)) ?? open[0] ?? null;
+}
+
 /** The first lesson not finished yet, or null when all are done. */
 export function firstUnfinished<T extends { id: string; code: string }>(lessons: T[], doneIds: Set<string>): T | null {
   return inLessonOrder(lessons).find((l) => !doneIds.has(l.id)) ?? null;

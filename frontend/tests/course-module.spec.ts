@@ -79,6 +79,7 @@ test.describe('/courses/:slug — Module Detail', () => {
       authenticated: boolean;
       quizDelayMs?: number;
       review?: unknown[];
+      finished?: string[];
       completeModuleResponse?: {
         status: 'completed' | 'already_completed' | 'failed_quiz';
         xp: number;
@@ -246,7 +247,7 @@ test.describe('/courses/:slug — Module Detail', () => {
       }
 
       if (url.pathname.startsWith('/rest/v1/module_completions')) {
-        await fulfillJson(route, asObject ? null : []);
+        await fulfillJson(route, asObject ? null : (options.finished ?? []).map((id, n) => ({ module_id: id, completed_at: `2026-12-2${n + 1}T12:00:00Z`, xp_awarded: 100, coins_awarded: 50 })));
         return;
       }
 
@@ -461,7 +462,6 @@ test.describe('/courses/:slug — Module Detail', () => {
   for (const reviewWorks of [true, false]) {
     test(`a pass with a miss shows the score${reviewWorks ? ' and the question to look at again' : ', even if the review fails to load'}`, async ({ page }) => {
       await loginAsTestUser(page);
-      await page.unrouteAll();
       await installSupabaseMocks(page, {
         authenticated: true,
         completeModuleResponse: { status: 'completed', xp: 100, coins: 50, quiz_score: 75 },
@@ -493,6 +493,66 @@ test.describe('/courses/:slug — Module Detail', () => {
       await expect(card.getByRole('link', { name: /start lesson 2/i })).toBeVisible();
     });
   }
+
+  const loginHaving = async (page: Page, finished: string[]) => {
+    await loginAsTestUser(page);
+    await installSupabaseMocks(page, { authenticated: true, finished });
+  };
+
+  test('finishing the course leads to a certificate, even when the last lesson done is not the final one', async ({ page, browserName }) => {
+    await loginHaving(page, ['mod-2']);
+    await navigateClient(page, '/courses/m1');
+    await page.getByLabel('4').check();
+    await page.getByRole('button', { name: /finish lesson/i }).click();
+    const card = page.getByTestId('lesson-finish');
+    await expect(card).toContainText("That's all 2 lessons");
+    await expect(card.getByRole('link', { name: /start lesson/i })).toHaveCount(0);
+
+    await installSupabaseMocks(page, { authenticated: true, finished: ['mod-1', 'mod-2'] });
+    await card.getByRole('link', { name: /get your certificate/i }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /you finished the whole course/i })).toBeVisible();
+    await expect(page.getByText('200 XP and 100 BROski$', { exact: false })).toBeVisible();
+    const certificate = page.getByTestId('certificate');
+    await expect(certificate).toContainText('Test User');
+    await expect(certificate).toContainText('22 December 2026');
+    await page.getByLabel(/name on your certificate/i).fill('Sparky');
+    await expect(certificate).toContainText('Sparky');
+    await expect(certificate).not.toContainText('Test User');
+
+    // Printing shows the certificate, once, and nothing else. (Only Chromium can make PDFs here.)
+    if (browserName === 'chromium') {
+      const pdf = (await page.pdf({ format: 'A4' })).toString('latin1');
+      expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    }
+    await page.emulateMedia({ media: 'print' });
+    await expect(certificate.getByText('Sparky')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /you finished the whole course/i })).toBeHidden();
+  });
+
+  test('skipping ahead to the final lesson sends you back to the one you missed', async ({ page }) => {
+    await loginHaving(page, []);
+    await navigateClient(page, '/courses/m2');
+    await page.getByLabel('4').check();
+    await page.getByRole('button', { name: /finish lesson/i }).click();
+    await expect(page.getByTestId('lesson-finish').getByRole('link', { name: /start lesson 1/i })).toBeVisible();
+  });
+
+  test('no certificate until every lesson is done', async ({ page }) => {
+    await loginHaving(page, ['mod-1']);
+    await navigateClient(page, '/courses/complete');
+    await expect(page.getByRole('heading', { name: /just 1 lesson to go/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /start lesson 2/i })).toBeVisible();
+    await expect(page.getByTestId('certificate')).toHaveCount(0);
+  });
+
+  test('courses page offers the certificate when all is done, and confetti respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await loginHaving(page, ['mod-1', 'mod-2']);
+    await navigateClient(page, '/courses');
+    await page.getByTestId('all-done').getByRole('link', { name: /see your certificate/i }).click();
+    await expect(page.getByTestId('certificate')).toBeVisible();
+    await expect(page.getByTestId('confetti')).toBeHidden();
+  });
 
   test('shows one step at a time, remembers the place, and ends on the quiz', async ({ page }) => {
     await loginAsTestUser(page);

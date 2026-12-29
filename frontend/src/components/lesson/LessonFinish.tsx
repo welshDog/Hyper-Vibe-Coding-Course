@@ -1,9 +1,9 @@
 // What a student sees the moment a lesson is done: the win, then one clear next step.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
+import { useCourseProgress } from '../../hooks/useCourseProgress';
 import LookAgain from './LookAgain';
-import { lessonAfter, lessonNumber, type LessonRef } from '../../lib/lessonPath';
+import { lessonAfter, lessonNumber, nextUnfinished } from '../../lib/lessonPath';
 
 export interface LessonReward {
   xp: number;
@@ -25,20 +25,8 @@ const NEXT_CLASS =
   'inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500 transition-colors px-6 py-3 min-h-[52px] text-white text-lg font-semibold no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
 export default function LessonFinish({ moduleId, code, reward }: Props) {
-  const [lessons, setLessons] = useState<LessonRef[] | null>(null);
+  const { lessons, completions } = useCourseProgress();
   const cardRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      const { data } = await supabase.from('hv_modules').select('id, code, title, emoji, slug');
-      if (!cancelled) setLessons((data as LessonRef[] | null) ?? []);
-    }
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Bring the win to where the student is looking, for eyes and screen readers alike.
   useEffect(() => {
@@ -48,8 +36,10 @@ export default function LessonFinish({ moduleId, code, reward }: Props) {
     cardRef.current.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
   }, [reward]);
 
-  const next = lessons ? lessonAfter(lessons, code) : null;
-  const isLast = Boolean(lessons?.length) && !next;
+  // This lesson counts as done even if the list was read a moment before it was saved.
+  const done = completions ? new Set([...completions.map((c) => c.module_id), moduleId]) : null;
+  const next = lessons ? (done ? nextUnfinished(lessons, done, code) : lessonAfter(lessons, code)) : null;
+  const allDone = Boolean(lessons?.length && done && !next);
 
   return (
     <div
@@ -83,7 +73,14 @@ export default function LessonFinish({ moduleId, code, reward }: Props) {
           </Link>
         </div>
       ) : null}
-      {isLast ? <p className="mt-4 text-gray-200">That was the last lesson. You made it to the end. 🏆</p> : null}
+      {allDone ? (
+        <div className="mt-6">
+          <p className="mb-3 text-lg font-semibold text-white">🏆 That's all {lessons?.length} lessons. You finished the course!</p>
+          <Link to="/courses/complete" className={NEXT_CLASS}>
+            Get your certificate →
+          </Link>
+        </div>
+      ) : null}
 
       <div className="mt-4">
         <Link to="/courses" className="text-sm text-purple-300 hover:text-purple-200 underline">
