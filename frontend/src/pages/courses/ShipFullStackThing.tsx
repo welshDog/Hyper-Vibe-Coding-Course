@@ -49,13 +49,13 @@ export default function ShipFullStackThing() {
         </ul>
       </section>
 
-      <div className="mt-10 flex items-center justify-between">
-        <span className="text-3xl font-black text-white">£49.99</span>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <span className="text-3xl font-black text-white">Coming soon</span>
         <Link
-          to="/register"
+          to="/courses"
           className="bg-orange-500 hover:bg-orange-400 text-black font-bold px-6 py-3 rounded-xl transition"
         >
-          Start This Track →
+          See the course that&apos;s open now →
         </Link>
       </div>
 

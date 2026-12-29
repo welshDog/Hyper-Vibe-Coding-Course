@@ -48,13 +48,13 @@ export default function ComponentChaosLab() {
         </ul>
       </section>
 
-      <div className="mt-10 flex items-center justify-between">
-        <span className="text-3xl font-black text-white">£39.99</span>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <span className="text-3xl font-black text-white">Coming soon</span>
         <Link
-          to="/register"
+          to="/courses"
           className="bg-violet-500 hover:bg-violet-400 text-white font-bold px-6 py-3 rounded-xl transition"
         >
-          Start This Track →
+          See the course that&apos;s open now →
         </Link>
       </div>
 
