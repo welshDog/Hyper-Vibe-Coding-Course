@@ -647,6 +647,44 @@ test.describe('/courses/:slug — Module Detail', () => {
     expect(methods.filter((m) => m !== 'GET')).toEqual([]);
   });
 
+  test('copies exactly what is in the code box, and helps when copying is blocked', async ({ page }) => {
+    // A pretend clipboard, so the test never touches the real one.
+    await page.addInitScript(() => {
+      const w = window as unknown as { copied: string[]; blockCopy: boolean };
+      w.copied = [];
+      w.blockCopy = false;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            if (w.blockCopy) throw new Error('blocked');
+            w.copied.push(text);
+          },
+        },
+      });
+    });
+    await loginAsTestUser(page);
+    const content = '# Boxes\n\nUse `inline` code.\n\n```bash\nnpm install\nnpm run dev\n```\n\n```html\n<h1>Hi & bye</h1>\n```';
+    await page.route('**/rest/v1/hv_modules**', (route) => {
+      const row = { ...modules[0], content };
+      return fulfillJson(route, wantsObject(route) ? row : [row]);
+    });
+    await navigateClient(page, '/courses/m1');
+
+    const boxes = page.getByTestId('code-box');
+    await expect(boxes).toHaveCount(2);
+    await boxes.nth(0).getByRole('button', { name: 'Copy code' }).click();
+    await expect(boxes.nth(0).getByRole('button', { name: 'Copied' })).toBeVisible();
+    await boxes.nth(1).getByRole('button', { name: 'Copy code' }).click();
+    const copied = () => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+    await expect.poll(copied).toEqual(['npm install\nnpm run dev', '<h1>Hi & bye</h1>']);
+    await expect(boxes.nth(0).getByRole('button', { name: 'Copy code' })).toBeVisible();
+
+    await page.evaluate(() => { (window as unknown as { blockCopy: boolean }).blockCopy = true; });
+    await boxes.nth(0).getByRole('button', { name: 'Copy code' }).click();
+    await expect(boxes.nth(0).getByRole('button', { name: /now copy it/ })).toBeVisible();
+    expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBe('npm install\nnpm run dev');
+  });
+
   test('courses page does not guess a next lesson for signed-out visitors', async ({ page }) => {
     await installSupabaseMocks(page, { authenticated: false });
     await page.goto('/courses');
