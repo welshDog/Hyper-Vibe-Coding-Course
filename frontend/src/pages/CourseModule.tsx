@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../context/auth';
 import { useHUD } from '../hooks/useHUD';
 import { useModuleCompletion } from '../hooks/useModuleCompletion';
+import CodeBox from '../components/lesson/CodeBox';
 import LessonFinish, { type LessonReward } from '../components/lesson/LessonFinish';
 import LessonStepBar from '../components/lesson/LessonStepBar';
 import { useLessonSteps } from '../hooks/useLessonSteps';
@@ -65,9 +66,11 @@ function sanitizeQuizPayload(value: HvQuizPayload): HvQuizPayload {
 // ── Markdown rendering ──────────────────────────────────────────
 // react-markdown + remark-gfm renders the rewrite docs in full:
 // tables, blockquote callouts, fenced code, links, nested lists.
+const MARKDOWN_PARTS = { pre: CodeBox };
+
 function Markdown({ content }: { content: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={MARKDOWN_PARTS}>{content}</ReactMarkdown>
   );
 }
 
@@ -411,7 +414,7 @@ export default function CourseModule() {
                 '[&_img]:rounded-lg [&_img]:my-3 [&_img]:max-w-full',
               ].join(' ')}
             >
-              <Markdown content={stepping ? steps[step] : content} />
+              <Markdown key={stepping ? step : 'all'} content={stepping ? steps[step] : content} />
             </article>
           ) : (
             <div className="text-center py-8">
