@@ -16,10 +16,7 @@ const Login = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Login 
 const Register = lazy(() => import('./pages/Auth').then((m) => ({ default: m.Register })));
 const ForgotPassword = lazy(() => import('./pages/Auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/Auth').then((m) => ({ default: m.ResetPassword })));
-const CourseCatalog = lazy(() => import('./pages/CourseCatalog'));
-const CourseDetail = lazy(() => import('./pages/CourseDetail'));
 const Pricing = lazy(() => import('./pages/Pricing'));
-const LessonPlayer = lazy(() => import('./pages/LessonPlayer'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'));
 const ScriptGenerator = lazy(() => import('./pages/ScriptGenerator'));
@@ -136,8 +133,12 @@ function App() {
                   }
                 />
                 <Route path="courses/:slug" element={<CourseModule />} />
-                <Route path="catalog" element={<CourseCatalog />} />
-                <Route path="catalog/:id" element={<CourseDetail />} />
+                {/* Old catalogue: most of its courses have no lessons, so its pages
+                    (and /learn below) lead to the real course. To bring it back,
+                    route CourseCatalog, CourseDetail and LessonPlayer again, and
+                    fix LessonPlayer's save first (progress has no course_id). */}
+                <Route path="catalog" element={<Navigate to="/courses" replace />} />
+                <Route path="catalog/:id" element={<Navigate to="/courses" replace />} />
                 <Route path="leaderboard" element={<Leaderboard />} />
                 <Route
                   path="pets"
@@ -211,14 +212,7 @@ function App() {
                 </Route>
                 <Route path="*" element={<NotFound />} />
               </Route>
-              <Route
-                path="/learn/:courseId"
-                element={
-                  <PrivateRoute>
-                    <LessonPlayer />
-                  </PrivateRoute>
-                }
-              />
+              <Route path="/learn/:courseId" element={<Navigate to="/courses" replace />} />
               <Route
                 path="/certificate/:courseId"
                 element={
