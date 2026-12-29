@@ -74,12 +74,12 @@ export default function CourseDetail() {
     setEnrolling(true);
 
     if (course.price_pence === 0) {
-      const { error } = await supabase.from('enrollments').upsert(
-        { user_id: user.id, course_id: id, progress_percentage: 0 },
-        { onConflict: 'user_id,course_id' },
-      );
+      const { error } = await supabase
+        .from('enrollments')
+        .insert({ user_id: user.id, course_id: id });
 
-      if (error) {
+      // 23505 = already enrolled, so carry on to the course.
+      if (error && error.code !== '23505') {
         setEnrollError("Hmm, let's try that again 🔄 — couldn't enroll you right now.");
         setEnrolling(false);
         return;
