@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const BUILDER_MONTHLY = 'price_1TbUjT2LoEeIEPVECfWtHePf'; // 800 coins
 const STARTER = 'price_1TbUiz2LoEeIEPVE51tuHofX'; // 100 coins
+const BUILDER_ONCE = 'price_1TbUjN2LoEeIEPVEEyy4FxrL'; // 800 coins
 
 const stubs = {
   'https://deno.land/': 'export const serve = (handler) => { globalThis.fake.handler = handler; };',
@@ -17,6 +18,13 @@ const stubs = {
     static createFetchHttpClient() {}
     webhooks = { constructEventAsync: async (body) => JSON.parse(body) };
     checkout = { sessions: { listLineItems: async (id) => globalThis.fake.lineItems(id) } };
+    customers = {
+      retrieve: async (id) => ({ id, email: 'buyer@example.com' }),
+      list: async () => ({ data: globalThis.fake.subscriptions.map((s) => ({ id: s.customer })) }),
+    };
+    subscriptions = {
+      list: async ({ customer }) => ({ data: globalThis.fake.subscriptions.filter((s) => s.customer === customer) }),
+    };
   }`,
 };
 registerHooks({
@@ -66,17 +74,19 @@ function fakeDb() {
     from(table) {
       let filters = [];
       let change = null;
+      let newestFirst = false;
       const rows = () => tables[table].filter((r) => filters.every(([c, v]) => r[c] === v));
       const query = {
         select: () => query,
         eq: (c, v) => (filters.push([c, v]), query),
+        order: () => ((newestFirst = true), query), // rows are added oldest first
         update: (values) => ((change = values), query),
         insert: async (row) => ({ error: add(table, row) }),
         single: async () => (rows()[0] ? { data: { ...rows()[0] }, error: null } : { data: null, error: { message: 'no rows' } }),
         maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
         then(resolve) {
           if (change) rows().forEach((r) => Object.assign(r, change));
-          resolve({ data: rows(), error: null });
+          resolve({ data: newestFirst ? rows().reverse() : rows(), error: null });
         },
       };
       return query;
@@ -103,6 +113,7 @@ await import('./index.ts');
 let boughtPrice;
 beforeEach(() => {
   fake.db = fakeDb();
+  fake.subscriptions = []; // subscriptions still active in Stripe
   fake.lineItems = () => ({ data: [{ price: { id: boughtPrice } }] });
 });
 
@@ -126,7 +137,8 @@ const monthlyCheckout = () =>
 const monthlyInvoice = (n) =>
   send(`evt_invoice_${n}`, 'invoice.payment_succeeded', {
     id: `in_${n}`, customer_email: 'buyer@example.com', payment_intent: `pi_${n}`,
-    lines: { data: [{ price: { id: BUILDER_MONTHLY } }] },
+    // Layout of a real invoice from the live endpoint (API 2026-03-25.dahlia).
+    lines: { data: [{ pricing: { type: 'price_details', price_details: { price: BUILDER_MONTHLY } } }] },
   });
 
 test('first month of a monthly plan pays its coins once', async () => {
@@ -194,4 +206,98 @@ test('if adding the coins fails, the buyer still gets the course', async (t) => 
   });
   assert.equal(log.mock.callCount(), 1);
   assert.equal(fake.db.tables.enrollments.length, 1);
+});
+
+let paymentNumber = 0;
+const buyOnce = (price) => {
+  boughtPrice = price;
+  paymentNumber += 1;
+  return send(`evt_once_${paymentNumber}`, 'checkout.session.completed', {
+    id: `cs_once_${paymentNumber}`, mode: 'payment', customer_details: { email: 'buyer@example.com' },
+    payment_intent: `pi_once_${paymentNumber}`,
+  });
+};
+const buyMonthly = () => ((boughtPrice = BUILDER_MONTHLY), monthlyCheckout());
+const cancelMonthly = () =>
+  send('evt_cancel', 'customer.subscription.deleted', {
+    id: 'sub_1', customer: 'cus_1', items: { data: [{ price: { id: BUILDER_MONTHLY } }] },
+  });
+const refund = () =>
+  send('evt_refund', 'charge.refunded', { id: 'ch_1', billing_details: { email: 'buyer@example.com' } });
+const plan = () => [buyer().subscription_tier, buyer().subscription_status];
+
+test('an invoice in the older layout still pays', async () => {
+  await send('evt_old', 'invoice.payment_succeeded', {
+    id: 'in_old', customer_email: 'buyer@example.com', lines: { data: [{ price: { id: BUILDER_MONTHLY } }] },
+  });
+  assert.equal(buyer().broski_tokens, 800);
+});
+
+test('cancelling a monthly plan ends it, and keeps the coins and course', async () => {
+  await buyMonthly();
+  await cancelMonthly();
+  assert.deepEqual(plan(), [null, 'cancelled']);
+  assert.equal(buyer().broski_tokens, 800);
+  assert.equal(fake.db.tables.enrollments[0].status, 'active');
+});
+
+test('cancelling monthly goes back to a one-off plan the buyer owns', async () => {
+  await buyOnce(STARTER);
+  await buyMonthly();
+  await cancelMonthly();
+  assert.deepEqual(plan(), ['starter', 'active']);
+});
+
+test('cancelling monthly keeps the level when the buyer owns it outright', async () => {
+  await buyOnce(BUILDER_ONCE);
+  await buyMonthly();
+  await cancelMonthly();
+  assert.deepEqual(plan(), ['builder', 'active']);
+});
+
+test('cancelling an old subscription keeps the level of one still running', async () => {
+  await buyMonthly();
+  fake.subscriptions = [{ customer: 'cus_2', items: { data: [{ price: { id: BUILDER_MONTHLY } }] } }];
+  await cancelMonthly();
+  assert.deepEqual(plan(), ['builder', 'active']);
+});
+
+test('a refunded one-off plan does not come back on cancelling', async () => {
+  await buyOnce(STARTER);
+  await refund();
+  await buyMonthly();
+  await cancelMonthly();
+  assert.deepEqual(plan(), [null, 'cancelled']);
+});
+
+test('a refund ends the plan as well as the course', async () => {
+  await buyOnce(BUILDER_ONCE);
+  await refund();
+  assert.deepEqual(plan(), [null, 'refunded']);
+  assert.equal(fake.db.tables.enrollments[0].status, 'revoked');
+});
+
+test('buying again after a refund gives the plan and the course back', async () => {
+  await buyOnce(BUILDER_ONCE);
+  await refund();
+  await buyOnce(STARTER);
+  assert.deepEqual(plan(), ['starter', 'active']);
+  assert.equal(fake.db.tables.enrollments[0].status, 'active');
+});
+
+test('a late second message about a refunded payment gives nothing back', async () => {
+  await buyMonthly();
+  await refund();
+  await monthlyInvoice(1);
+  assert.deepEqual(plan(), [null, 'refunded']);
+  assert.equal(fake.db.tables.enrollments[0].status, 'revoked');
+});
+
+test('buying a smaller plan keeps the bigger one, and a bigger one upgrades', async () => {
+  await buyOnce(STARTER);
+  await buyOnce(BUILDER_ONCE);
+  assert.deepEqual(plan(), ['builder', 'active']);
+  await buyOnce(STARTER);
+  assert.deepEqual(plan(), ['builder', 'active']);
+  assert.equal(buyer().broski_tokens, 1000);
 });

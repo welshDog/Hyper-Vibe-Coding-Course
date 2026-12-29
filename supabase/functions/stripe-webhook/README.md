@@ -63,25 +63,26 @@ It does not fall back to `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Stripe Events Handled
 
-The function handles **six** events — the first four grant access, the last
-two revoke it. All six must be selected on the webhook endpoint, or refunds
-and disputes will silently never revoke access in production.
+The function handles **seven** events: the first four grant access, the last
+three end it. All seven must be selected on the webhook endpoint. Without them,
+renewals pay no coins, and cancelled or disputed plans never end.
 
 | Event | When |
 |---|---|
 | `checkout.session.completed` | One-time purchase completed |
 | `payment_intent.succeeded` | Direct payment succeeded |
 | `customer.subscription.created` | New monthly sub |
-| `invoice.payment_succeeded` | Monthly sub renewal |
-| `charge.refunded` | Refund issued → revokes the buyer's active enrollments |
-| `charge.dispute.created` | Chargeback opened → revokes the buyer's active enrollments |
+| `invoice.payment_succeeded` | Monthly sub paid, including each renewal → pays that month's coins |
+| `customer.subscription.deleted` | Monthly sub ended → drops to the best plan the buyer still has |
+| `charge.refunded` | Refund issued → ends the plan and revokes the buyer's active enrollments |
+| `charge.dispute.created` | Chargeback opened → ends the plan and revokes the buyer's active enrollments |
 
 ## Register the Webhook in Stripe
 
 1. Go to [Stripe Dashboard → Webhooks](https://dashboard.stripe.com/webhooks)
 2. Click **Add endpoint**
 3. URL: `https://YOUR-PROJECT.supabase.co/functions/v1/stripe-webhook`
-4. Select events: **all six** listed above — do not stop at the first four
+4. Select events: **all seven** listed above — do not stop at the first four
 5. Copy the **Signing secret** → paste as `STRIPE_WEBHOOK_SECRET_TEST` or
    `STRIPE_WEBHOOK_SECRET_LIVE` in Supabase, matching the endpoint's mode
 
