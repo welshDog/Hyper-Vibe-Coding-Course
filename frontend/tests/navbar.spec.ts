@@ -99,3 +99,16 @@ test('the menu button holds everything on smaller screens', async ({ page }) => 
   await nav.getByRole('link', { name: /your profile/i }).click()
   await expect(page).toHaveURL(/\/profile/)
 })
+
+// Screen readers only announce a change if the status area was already there.
+test('the account status area stays on the page for screen readers', async ({ page }) => {
+  await signIn(page)
+  await page.setViewportSize({ width: 1366, height: 800 })
+  await page.goto('/courses')
+  await expect(page.getByRole('button', { name: /sign out/i })).toBeVisible({ timeout: 20_000 })
+  const status = page.locator('nav').first().getByRole('status')
+  await expect(status).toHaveCount(1)
+  await expect(status).toHaveAttribute('data-auth-status', 'signed-in')
+  const box = await status.boundingBox()
+  expect(box!.width, 'hidden from sight').toBeLessThanOrEqual(1)
+})
