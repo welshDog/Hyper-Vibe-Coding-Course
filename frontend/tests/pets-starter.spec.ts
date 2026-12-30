@@ -160,3 +160,21 @@ test('a refused hatch says why and keeps what was typed', async ({ page }) => {
   await expect(page.getByRole('alert').filter({ hasText: /already have a pet/i })).toBeVisible()
   await expect(page.getByLabel(/name your chaos cat/i)).toHaveValue('Zed')
 })
+
+test('hatched but the pet list fails to load: it says so, and Try again works', async ({ page }) => {
+  await openPets(page)
+  await page.getByRole('button', { name: 'Choose Power Pup' }).click({ timeout: 20_000 })
+  await page.getByLabel(/name your power pup/i).fill('Sparkle')
+  let broken = true
+  await page.route('**/rest/v1/pets**', async (route) => {
+    if (broken) await fulfillJson(route, { message: 'down' }, 500)
+    else await route.fallback()
+  })
+  await page.getByRole('button', { name: /hatch sparkle/i }).click()
+
+  await expect(page.getByText('Sparkle hatched!', { exact: false })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/couldn't load your pets/i)).toBeVisible()
+  broken = false
+  await page.getByRole('button', { name: /try again/i }).click()
+  await expect(page.getByRole('heading', { name: 'Sparkle', exact: true })).toBeVisible()
+})

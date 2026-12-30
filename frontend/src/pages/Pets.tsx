@@ -335,7 +335,7 @@ export default function Pets() {
       </header>
 
       {/* Section 0 — Your Pets (persistent collection) */}
-      {(pets.length > 0 || petsLoading || showEmptyState) && (
+      {(pets.length > 0 || petsLoading || petsError || showEmptyState) && (
         <section aria-labelledby="my-pets" className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 id="my-pets" ref={petsHeadingRef} tabIndex={-1} className="focus:outline-none text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
@@ -363,11 +363,11 @@ export default function Pets() {
             </p>
           )}
           {petsError ? (
-            <HVZCard>
+            <HVZCard variant="chunky">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-red-300">Couldn't load your pets: {petsError.message}</p>
-                <HVZButton variant="ghost" size="sm" onClick={() => { void refetch() }}>
-                  Retry
+                <p className="text-sm text-pet-ink">We couldn't load your pets just now. They are safe.</p>
+                <HVZButton variant="primary" size="sm" chunky onClick={() => { void refetch() }}>
+                  Try again
                 </HVZButton>
               </div>
             </HVZCard>
