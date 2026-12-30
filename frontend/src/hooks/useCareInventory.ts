@@ -3,13 +3,15 @@
 // Pulls shop_purchases (RLS: owner-read) with the joined shop_items row,
 // filtered to used_at IS NULL (still-available inventory) and grouped by
 // the item's metadata.effect_type ('feed' | 'care' | 'play' — set by
-// migration 20260801120000). Items whose effect_type is something else
-// (boost) are future-wave and intentionally excluded here.
+// migration 20260801120000).
+// 'boost' items have no value to add to a bar, so they come back as boostItems.
+// Anything else is left out.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useAuthStore } from '../context/auth'
 import { supabase } from '../lib/supabase'
+import { isBooster, type Booster } from '../lib/boosters'
 
 export type CareItem = {
   purchaseId:  string
@@ -19,6 +21,8 @@ export type CareItem = {
   effectValue: number
 }
 
+export type BoostItem = { purchaseId: string; name: string; booster: Booster }
+
 type PurchaseRow = {
   id:      string
   item_id: string
@@ -26,7 +30,7 @@ type PurchaseRow = {
     id:        string
     name:      string
     image_url: string | null
-    metadata:  { effect_type?: string; effect_value?: number } | null
+    metadata:  { effect_type?: string; effect_value?: number; booster?: string } | null
   } | null
 }
 
@@ -34,6 +38,7 @@ type UseCareInventoryResult = {
   feedItems: CareItem[]
   careItems: CareItem[]
   playItems: CareItem[]
+  boostItems: BoostItem[]
   loading:   boolean
   error:     Error | null
   refetch:   () => Promise<void>
@@ -96,5 +101,13 @@ export function useCareInventory(): UseCareInventoryResult {
     [rows],
   )
 
-  return { feedItems, careItems, playItems, loading, error, refetch: fetchInventory }
+  const boostItems = useMemo(
+    () => rows.flatMap((r): BoostItem[] => {
+      const booster = r.shop_items?.metadata?.booster
+      return r.shop_items && isBooster(booster) ? [{ purchaseId: r.id, name: r.shop_items.name, booster }] : []
+    }),
+    [rows],
+  )
+
+  return { feedItems, careItems, playItems, boostItems, loading, error, refetch: fetchInventory }
 }

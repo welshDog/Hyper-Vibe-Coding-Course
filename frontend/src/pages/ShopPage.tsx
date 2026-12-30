@@ -12,6 +12,7 @@ type ShopItemMetadata = {
   v24_tier?: string;     // 'sandbox' | 'level4'
   content_url?: string;  // direct download / access URL for content items
   cosmetic?: string;     // cosmetic id this purchase equips (e.g. 'gold_frame')
+  effect_type?: string;  // set when it does something for a pet
   consumable?: boolean;  // true → re-buyable, never locks to "Owned"
   image_url?: string;    // thumbnail — stored in metadata JSONB, not a top-level column
 };
@@ -882,7 +883,9 @@ export default function ShopPage() {
       const notificationText = data.agent_access_pending
         ? `🤖 Agent access queued! Check Discord for your Mission Control link.`
         : isConsumable
-        ? `🎉 NICE ONE BROski♾️ — stocked up on ${itemName} (-${data.spent_tokens.toLocaleString()} 🪙)`
+        ? `🎉 NICE ONE BROski♾️ — stocked up on ${itemName} (-${data.spent_tokens.toLocaleString()} 🪙)${
+            boughtItem?.metadata?.effect_type ? '. Use it on your Pets page!' : ''
+          }`
         : `🎉 NICE ONE BROski♾️ — unlocked ${itemName} (-${data.spent_tokens.toLocaleString()} 🪙)`;
 
       setNotification({ type: 'success', text: notificationText });

@@ -74,6 +74,9 @@ const RARITY_RING: Record<Rarity, CSSProperties> = {
   legendary: {}, // handled by animate-legendary-ring CSS animation
 }
 
+// Still shows for people who turn motion off.
+const QUANTUM_RING: CSSProperties = { boxShadow: '0 0 0 3px #00D4FF, 0 0 20px #D946EF' }
+
 const SIZE = {
   hero: {
     box:     'h-64 w-64 sm:h-72 sm:w-72',
@@ -100,6 +103,10 @@ type Props = {
   equipped?: EquippedCosmetics
   /** Bottom-right node shown only when no badge cosmetic is equipped. */
   cornerFallback?: ReactNode
+  /** Quantum Shard used: rainbow sheen and a colour-shifting ring. */
+  quantum?: boolean
+  /** Party mode is on: hearts around the pet. */
+  party?: boolean
   /** Extra classes on the outer box (e.g. ring on the squad hero). */
   className?: string
 }
@@ -111,6 +118,8 @@ export function PetPortrait({
   rarity,
   equipped,
   cornerFallback,
+  quantum = false,
+  party = false,
   className = '',
 }: Props) {
   const s = SIZE[size]
@@ -145,8 +154,8 @@ export function PetPortrait({
   const rawBadgeOverlay = badge?.overlay_image_url?.trim()
   const badgeOverlay = rawBadgeOverlay ? rawBadgeOverlay : undefined
   const badgeSrc = badgeOverlay ?? badge?.image_url
-  const ringStyle   = rarity ? RARITY_RING[rarity] : {}
-  const legendaryRingClass = rarity === 'legendary' ? 'motion-safe:animate-legendary-ring' : ''
+  const ringStyle   = quantum ? QUANTUM_RING : rarity ? RARITY_RING[rarity] : {}
+  const legendaryRingClass = quantum || rarity === 'legendary' ? 'motion-safe:animate-legendary-ring' : ''
 
   return (
     <div className={`relative shrink-0 ${isHero ? 'pb-4' : ''}`}>
@@ -264,6 +273,15 @@ export function PetPortrait({
         />
       )}
 
+      {quantum && (
+        <div
+          aria-hidden
+          data-testid={isHero ? 'pet-portrait-quantum' : undefined}
+          className={`pointer-events-none absolute inset-0 ${s.rounded} bg-hfz-holographic motion-safe:animate-holographic opacity-40 mix-blend-color-dodge`}
+          style={{ backgroundSize: '200% 200%' }}
+        />
+      )}
+
       {rarity === 'legendary' && (
         <div
           aria-hidden
@@ -272,6 +290,14 @@ export function PetPortrait({
         />
       )}
       </div>
+
+      {party && (
+        <div aria-hidden data-testid="pet-portrait-party" className="pointer-events-none absolute -inset-5 text-3xl">
+          <span className="absolute left-0 top-4 motion-safe:animate-bounce">💖</span>
+          <span className="absolute right-0 top-0 motion-safe:animate-bounce [animation-delay:200ms]">🎉</span>
+          <span className="absolute bottom-16 left-0 motion-safe:animate-bounce [animation-delay:400ms]">🎈</span>
+        </div>
+      )}
 
       {/* Badge — a corner pin, the only layer left outside the clipped
           card. It's deliberately anchored past the card's own corner (a

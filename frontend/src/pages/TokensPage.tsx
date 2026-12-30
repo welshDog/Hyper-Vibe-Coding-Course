@@ -93,6 +93,7 @@ const EARN_WAYS = [
 const SPEND_WAYS = [
   { emoji: '🥣', item: 'Food and treats for your pet', cost: 'from 18' },
   { emoji: '🎨', item: 'New looks for your pet', cost: 'from 80' },
+  { emoji: '⚡', item: 'Boosters for your pet', cost: 'from 90' },
   { emoji: '🐾', item: 'Mint another pet (needs a crypto wallet)', cost: '100' },
 ];
 
