@@ -21,9 +21,11 @@ type Props = {
   /** Pet's display name, used in the "{petName} XP" header. Omit for the
       generic educational preview (no specific pet spotlighted yet). */
   petName?: string
+  /** Off when the section around it already has the title. */
+  showTitle?: boolean
 }
 
-export function EvolutionTimeline({ xp, stage, speciesId, petName }: Props) {
+export function EvolutionTimeline({ xp, stage, speciesId, petName, showTitle = true }: Props) {
   const currentIdx = EVOLUTION_STAGES.findIndex((s) => s.key === stage)
   const earnedIdx = EVOLUTION_STAGES.findIndex((s) => s.key === stageForXp(xp))
   const isReady = earnedIdx > currentIdx
@@ -33,9 +35,11 @@ export function EvolutionTimeline({ xp, stage, speciesId, petName }: Props) {
   return (
     <HVZCard variant="chunky">
       <header className="flex items-baseline justify-between gap-3 mb-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
-          Evolution path
-        </h3>
+        {showTitle && (
+          <h3 className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
+            Evolution path
+          </h3>
+        )}
         <p className="text-[11px] text-pet-ink-soft">
           {petName ? `${petName} XP` : 'Pet XP'}:{' '}
           <span className="font-mono text-pet-ink">

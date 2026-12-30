@@ -76,7 +76,7 @@ const PETS = [
   },
 ]
 
-function setupRestMock(page: Page) {
+function setupRestMock(page: Page, pets = PETS) {
   return page.route('**/rest/v1/**', async (route) => {
     if (route.request().method() === 'OPTIONS') { await allowCors(route); return }
     const url = new URL(route.request().url())
@@ -90,7 +90,7 @@ function setupRestMock(page: Page) {
       const p = { user_id: FAKE_USER_ID, total_xp: 1200, streak_days: 5 }
       await fulfillJson(route, asObj ? p : [p]); return
     }
-    if (url.pathname.startsWith('/rest/v1/pets')) { await fulfillJson(route, PETS); return }
+    if (url.pathname.startsWith('/rest/v1/pets')) { await fulfillJson(route, pets); return }
     if (url.pathname.startsWith('/rest/v1/shop_purchases')) { await fulfillJson(route, []); return }
     if (url.pathname.startsWith('/rest/v1/xp_events')) { await fulfillJson(route, []); return }
     if (url.pathname.startsWith('/rest/v1/top_pets')) { await fulfillJson(route, []); return }
@@ -106,6 +106,9 @@ async function signIn(page: Page) {
   await page.click('button[type="submit"]')
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 })
 }
+
+// A folded section's bar.
+const bar = (page: Page, name: string) => page.locator('summary').filter({ hasText: name })
 
 test('pet picker exposes pressed state when selection changes', async ({ page }) => {
   await setupAuthMock(page)
@@ -125,5 +128,50 @@ test('pet picker exposes pressed state when selection changes', async ({ page })
 
   await expect(boltButton).toHaveAttribute('aria-pressed', 'true')
   await expect(lunaButton).toHaveAttribute('aria-pressed', 'false')
+  await bar(page, 'Evolution path').click()
   await expect(page.getByText(/bolt xp/i)).toBeVisible()
+})
+
+test('pet owners get a short page: extras fold away and open with a tap', async ({ page }) => {
+  await setupAuthMock(page)
+  await setupRestMock(page)
+  await signIn(page)
+  await page.goto('/pets')
+  await expect(page.getByRole('heading', { name: /pet care/i })).toBeVisible({ timeout: 20_000 })
+
+  // The pet picker sits above the big pet card.
+  const picker = await page.getByRole('list', { name: /your full pet collection/i }).boundingBox()
+  const customise = await page.getByRole('heading', { name: /customise luna/i }).boundingBox()
+  expect(picker!.y).toBeLessThan(customise!.y)
+
+  // Was 4.6 screens on a laptop and 7 on a phone.
+  for (const [width, height, screens] of [[1366, 768, 3.1], [390, 844, 4.7]]) {
+    await page.setViewportSize({ width, height })
+    const size = await page.evaluate(() => ({
+      tall: document.documentElement.scrollHeight / window.innerHeight,
+      spill: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }))
+    expect(size.tall, `screens tall at ${width}px`).toBeLessThanOrEqual(screens)
+    expect(size.spill, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0)
+  }
+
+  const insides = {
+    'Evolution path': page.getByText('You are here'),
+    'Recent activity': page.getByText('Your first XP lands here.'),
+    'Mint another pet': page.getByRole('button', { name: /choose/i }).first(),
+  }
+  for (const [name, inside] of Object.entries(insides)) {
+    await expect(inside).toBeHidden()
+    await bar(page, name).click()
+    await expect(inside).toBeVisible()
+  }
+})
+
+test('with no pets yet, minting is open straight away', async ({ page }) => {
+  await setupAuthMock(page)
+  await setupRestMock(page, [])
+  await signIn(page)
+  await page.goto('/pets')
+  await expect(page.getByRole('heading', { name: /mint your first pet/i })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: /choose/i }).first()).toBeVisible()
 })
