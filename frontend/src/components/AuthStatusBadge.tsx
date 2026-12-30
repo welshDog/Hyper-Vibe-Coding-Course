@@ -20,9 +20,22 @@ const TONE: Record<
  * session truth). Lives in the authed app shell — NOT the public funnel.
  * Announced to screen readers so the UI doesn't lie to anyone.
  */
-export function AuthStatusBadge({ className = '' }: { className?: string }) {
+export function AuthStatusBadge({
+  className = '',
+  problemsOnly = false,
+}: {
+  className?: string
+  /**
+   * Hide the plain signed-in/out pill where the menu already makes it obvious.
+   * It stays in the page for screen readers, which only announce a change to a
+   * status area that was already there.
+   */
+  problemsOnly?: boolean
+}) {
   const { status, label, tone } = useAuthStatus()
   const t = TONE[tone]
+
+  const hidden = problemsOnly && (status === 'signed-in' || status === 'signed-out')
 
   return (
     <span
@@ -30,7 +43,11 @@ export function AuthStatusBadge({ className = '' }: { className?: string }) {
       aria-live="polite"
       aria-label={`Account status: ${label}`}
       data-auth-status={status}
-      className={`inline-flex items-center gap-1.5 rounded-hfz-full border ${t.ring} ${t.bg} px-hfz-3 py-1 text-hfz-caption font-semibold ${t.text} ${className}`}
+      className={
+        hidden
+          ? 'sr-only'
+          : `inline-flex items-center gap-1.5 whitespace-nowrap rounded-hfz-full border ${t.ring} ${t.bg} px-hfz-3 py-1 text-hfz-caption font-semibold ${t.text} ${className}`
+      }
     >
       <span
         aria-hidden

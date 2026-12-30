@@ -19,20 +19,27 @@ export function HUD() {
       {/* Rift Banner sits above HUD */}
       <RiftBanner />
 
-      {/* Main sticky HUD bar */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-gray-900 border-b border-purple-500/30 shadow-lg shadow-purple-500/10">
+      {/* Main sticky HUD bar. Words drop out on phones so it stays one line
+          high; taller than the spacer below and it slides behind the menu. */}
+      <div data-testid="hud-bar" className="fixed top-0 left-0 right-0 z-50 bg-gray-900 border-b border-purple-500/30 shadow-lg shadow-purple-500/10">
         <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-4">
 
           {/* Logo / Brand */}
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-purple-400 font-bold text-sm tracking-wider">⚡ HYPER VIBE</span>
+            <span className="text-purple-400 font-bold text-sm tracking-wider">⚡<span className="hidden sm:inline"> HYPER VIBE</span></span>
           </div>
 
           {/* XP Bar */}
           <div className="flex-1 max-w-md" aria-hidden={!hasSession}>
-            <div className="flex justify-between text-xs text-gray-400 mb-1">
+            <div className="flex justify-between gap-2 whitespace-nowrap text-xs text-gray-400 mb-1">
               <span className="text-purple-300 font-semibold">XP</span>
-              <span>{maxXP === null ? `${xp.toLocaleString()} · Top level 🏆` : `${xp.toLocaleString()} / ${maxXP.toLocaleString()}`}</span>
+              <span>
+                {maxXP === null ? (
+                  <>{xp.toLocaleString()}<span className="hidden sm:inline"> · Top level</span> 🏆</>
+                ) : (
+                  `${xp.toLocaleString()} / ${maxXP.toLocaleString()}`
+                )}
+              </span>
             </div>
             <div className="h-2 bg-gray-700 rounded-full overflow-hidden">
               <div
@@ -58,14 +65,14 @@ export function HUD() {
             >
               {hasSession ? tokensDisplay.toLocaleString() : '—'}
             </span>
-            <span className="text-yellow-400 text-xs">BROski$</span>
+            <span className="hidden sm:inline text-yellow-400 text-xs">BROski$</span>
           </div>
 
           {/* Streak: only shown when there is one, so a break never looks like a failure */}
           {hasSession && streak > 0 && (
             <div className="flex items-center gap-1.5 bg-cyan-500/10 border border-cyan-500/30 rounded-full px-3 py-1 shrink-0">
               <span className="text-lg leading-none" aria-hidden="true">🔥</span>
-              <span className="text-cyan-300 font-bold text-sm">{streak}-day streak</span>
+              <span className="text-cyan-300 font-bold text-sm">{streak}<span className="max-sm:sr-only">-day streak</span></span>
             </div>
           )}
         </div>

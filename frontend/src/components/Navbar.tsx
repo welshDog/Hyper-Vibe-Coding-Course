@@ -76,8 +76,13 @@ export function Navbar() {
     navigate('/');
   };
 
+  // Signed-in people have more links, so they need a wider screen before the
+  // full menu fits on one line. Below that, everything is in the menu button.
+  const showWide = user ? 'hidden xl:flex' : 'hidden lg:flex';
+  const hideWide = user ? 'xl:hidden' : 'lg:hidden';
+
   const navLinkClass =
-    'text-hfz-text-primary/80 hover:text-hfz-cyan transition-colors duration-hfz-fast text-[15px] font-medium';
+    'whitespace-nowrap text-hfz-text-primary/80 hover:text-hfz-cyan transition-colors duration-hfz-fast text-[15px] font-medium';
   const mobileLinkClass =
     'block px-4 py-3 text-base font-medium text-hfz-text-primary/85 border-l-2 border-transparent hover:border-hfz-violet-light hover:bg-hfz-violet/10 hover:text-hfz-text-primary transition-colors';
 
@@ -98,13 +103,13 @@ export function Navbar() {
             <Link to="/" aria-label="Home" className="no-underline">
               <HVZBrand size="sm" />
             </Link>
-            <div className="hidden sm:flex sm:items-center sm:gap-6">
+            <div className={`${showWide} items-center gap-6`}>
               {PUBLIC_LINKS.map((l) => (
                 <Link key={l.href} to={l.href} className={navLinkClass}>
                   {l.label}
                 </Link>
               ))}
-              {user && AUTHED_LINKS.filter((l) => l.href !== '/shop').map((l) => (
+              {user && AUTHED_LINKS.map((l) => (
                 <Link key={l.href} to={l.href} className={navLinkClass}>
                   {l.label}
                 </Link>
@@ -113,23 +118,15 @@ export function Navbar() {
           </div>
 
           {/* Right — auth area (desktop) */}
-          <div className="hidden sm:flex sm:items-center sm:gap-4">
-            <AuthStatusBadge />
+          <div className={`${showWide} items-center gap-4`}>
+            <AuthStatusBadge problemsOnly />
             {/* loading → show nothing at all, no flash */}
             {!loading && (
               user ? (
                 // ✅ Logged in
                 <>
                   {tier && <LoyaltyTierBadge tier={tier} size="sm" />}
-                  <Link to="/shop" className={navLinkClass}>🛒 Shop</Link>
-                  {typeof broskiTokens === 'number' && (
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-hfz-full border border-hfz-gold/30 bg-hfz-gold/10">
-                      <span aria-hidden>🪙</span>
-                      <span className="font-mono font-bold text-hfz-gold-light text-sm">
-                        {broskiTokens.toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  {/* No coin count here: the HUD bar above already shows it, live. */}
                   <Link to="/profile" className="flex items-center gap-2 no-underline">
                     {avatarUrl ? (
                       <img
@@ -142,7 +139,7 @@ export function Navbar() {
                         {(user.full_name ?? user.email)?.charAt(0)?.toUpperCase() || 'U'}
                       </div>
                     )}
-                    <span className="text-[15px] text-hfz-text-primary/85 font-medium">
+                    <span className="max-w-[7rem] truncate text-[15px] text-hfz-text-primary/85 font-medium">
                       {(user.full_name ?? user.email)?.split(' ')[0] ?? 'Profile'}
                     </span>
                   </Link>
@@ -166,7 +163,7 @@ export function Navbar() {
           </div>
 
           {/* Mobile menu toggle */}
-          <div className="sm:hidden -mr-2 flex items-center gap-2">
+          <div className={`${hideWide} -mr-2 flex items-center gap-2`}>
             <AuthStatusBadge />
             <button
               type="button"
@@ -183,7 +180,7 @@ export function Navbar() {
 
       {/* Mobile drawer */}
       {isMenuOpen && (
-        <div className="sm:hidden border-t border-hfz-border-violet bg-hfz-space-black">
+        <div className={`${hideWide} border-t border-hfz-border-violet bg-hfz-space-black`}>
           <div className="py-2">
             {PUBLIC_LINKS.map((l) => (
               <Link key={l.href} to={l.href} className={mobileLinkClass}>{l.label}</Link>
@@ -198,6 +195,7 @@ export function Navbar() {
               user ? (
                 // ✅ Logged in (mobile)
                 <div className="flex items-center gap-3">
+                  <Link to="/profile" aria-label="Your profile" className="flex min-w-0 flex-1 items-center gap-3 no-underline">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -219,7 +217,8 @@ export function Navbar() {
                       </div>
                     )}
                   </div>
-                  <HVZButton variant="ghost" size="sm" onClick={handleSignOut}>
+                  </Link>
+                  <HVZButton variant="ghost" size="sm" onClick={handleSignOut} aria-label="Sign out">
                     <LogOut className="h-4 w-4" />
                   </HVZButton>
                 </div>
