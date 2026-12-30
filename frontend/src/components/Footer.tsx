@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { HVZBrand, HVZTag } from './ui/hvz';
+import { HVZBrand } from './ui/hvz';
 
 type Col = { heading: string; links: { label: string; href: string; external?: boolean }[] };
 
@@ -46,9 +46,6 @@ export function Footer() {
             <p className="mt-4 text-[15px] leading-[1.8] text-hfz-text-secondary">
               Built in Llanelli 🏴󠁧󠁢󠁷󠁬󠁳󠁿 by @welshDog. For brains that build differently.
             </p>
-            <div className="mt-5 flex gap-2 flex-wrap">
-              <HVZTag color="mint">● All systems green</HVZTag>
-            </div>
           </div>
 
           {COLS.map((col) => (

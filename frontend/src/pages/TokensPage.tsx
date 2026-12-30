@@ -6,66 +6,6 @@ import { useReferralLink } from '../hooks/useReferralLink';
 import type { TokenTransaction } from '../types/database';
 import { HVZButton, HVZCard, HVZTag, type TagColor } from '../components/ui/hvz';
 
-// ── Milestone definitions ─────────────────────────────────────────────────────
-const MILESTONES = [
-  {
-    threshold: 1500,
-    emoji: '🚀',
-    title: "You're in Hyper territory!",
-    subtitle:
-      "You've hit 1,500 BROski$. Book a 1-to-1 project review — you've earned it.",
-    tone: 'gold' as TagColor,
-  },
-  {
-    threshold: 500,
-    emoji: '🔥',
-    title: '500 BROski$ milestone!',
-    subtitle:
-      "Enough to book a 1-to-1 project review slot. Let's get you some feedback.",
-    tone: 'pink' as TagColor,
-  },
-  {
-    threshold: 200,
-    emoji: '⚡',
-    title: 'Power user unlocked!',
-    subtitle: '200 BROski$ — you can unlock a full bonus deep-dive module right now.',
-    tone: 'violet' as TagColor,
-  },
-  {
-    threshold: 50,
-    emoji: '🎯',
-    title: 'First milestone!',
-    subtitle: "You've got 50 BROski$ — enough for an AI Prompt Pack. Keep going!",
-    tone: 'mint' as TagColor,
-  },
-] as const;
-
-function MilestoneBanner({ balance }: { balance: number }) {
-  const milestone = MILESTONES.find((m) => balance >= m.threshold);
-  if (!milestone) return null;
-  return (
-    <HVZCard padding={20} glow={milestone.tone === 'gold' ? 'gold' : 'violet'}>
-      <div className="flex items-center gap-4">
-        <span className="text-4xl flex-shrink-0" aria-hidden>
-          {milestone.emoji}
-        </span>
-        <div className="flex-1 min-w-0">
-          <HVZTag color={milestone.tone}>Milestone</HVZTag>
-          <p
-            className="font-display font-bold text-hfz-text-primary text-lg leading-snug mt-2"
-            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-          >
-            {milestone.title}
-          </p>
-          <p className="text-sm text-hfz-text-secondary mt-1 leading-relaxed">
-            {milestone.subtitle}
-          </p>
-        </div>
-      </div>
-    </HVZCard>
-  );
-}
-
 // ── Referral card ─────────────────────────────────────────────────────────────
 function ReferralCard() {
   const { referralLink, copied, error, copyReferralLink } = useReferralLink();
@@ -77,7 +17,7 @@ function ReferralCard() {
         <div className="flex-1 min-w-0">
           <HVZTag color="violet">Refer a friend — earn 100 BROski$</HVZTag>
           <p className="text-sm text-hfz-text-secondary mt-2 mb-4">
-            Share your link. When a friend signs up, you both win instantly.
+            Share your link. When a friend signs up with it, you get 100 BROski$.
           </p>
           {referralLink ? (
             <div className="flex items-center gap-2">
@@ -107,6 +47,9 @@ function ReferralCard() {
     </HVZCard>
   );
 }
+
+// Packs stay hidden until real payments are open, like the plans on the Pricing page.
+const PACKS_OPEN = import.meta.env.VITE_TOKEN_PACKS_OPEN === 'true';
 
 // ── Token packs ───────────────────────────────────────────────────────────────
 const TOKEN_PACKS = [
@@ -140,20 +83,17 @@ const TOKEN_PACKS = [
   },
 ] as const;
 
+// Only rewards the database really pays, and things that can really be bought.
 const EARN_WAYS = [
-  { emoji: '📚', action: 'Complete a lesson', amount: '+10' },
-  { emoji: '🏆', action: 'Finish a module', amount: '+50' },
-  { emoji: '🔥', action: '7-day learning streak', amount: '+100' },
-  { emoji: '🤝', action: 'Refer a friend who signs up', amount: '+100' },
-  { emoji: '🎯', action: 'Submit a capstone project', amount: '+150' },
+  { emoji: '📚', action: 'Finish a lesson', amount: '+10 to +160' },
+  { emoji: '🧪', action: 'Claim a Vibe Labs level', amount: '+50 to +250' },
+  { emoji: '🤝', action: 'A friend signs up with your link', amount: '+100' },
 ];
 
 const SPEND_WAYS = [
-  { emoji: '🤖', item: 'AI Prompt Pack (per module)', cost: '50' },
-  { emoji: '📖', item: 'Bonus deep-dive module', cost: '200' },
-  { emoji: '⏩', item: 'Early access to next course', cost: '300' },
-  { emoji: '🎤', item: '1-to-1 project review slot', cost: '500' },
-  { emoji: '🎨', item: 'Custom BROski avatar/badge', cost: '100' },
+  { emoji: '🥣', item: 'Food and treats for your pet', cost: 'from 18' },
+  { emoji: '🎨', item: 'New looks for your pet', cost: 'from 80' },
+  { emoji: '🐾', item: 'Mint another pet (needs a crypto wallet)', cost: '100' },
 ];
 
 function reasonLabel(reason: string): string {
@@ -165,6 +105,7 @@ function reasonLabel(reason: string): string {
     capstone: '🎯 Capstone submitted',
     stripe_purchase: '💳 Token pack purchase',
     refund: '↩️ Refund',
+    shop_purchase: '🛒 Shop purchase',
     spend_ai_prompt: '🤖 AI Prompt Pack',
     spend_bonus_module: '📖 Bonus module',
     spend_early_access: '⏩ Early access',
@@ -230,19 +171,19 @@ export default function TokensPage() {
               backgroundClip: 'text',
             }}
           >
-            🪙 {balance.toLocaleString()}
+            {/* Emoji need their own fill, or the gold text effect paints them as a blob. */}
+            <span aria-hidden style={{ WebkitTextFillColor: 'initial' }}>🪙</span> {balance.toLocaleString()}
           </p>
           <p className="text-base text-hfz-text-secondary mt-3 max-w-[40ch] mx-auto">
-            Earn by learning. Spend on power-ups. No expiry.
+            Earn by learning. Spend on your pet.
           </p>
         </div>
-
-        <MilestoneBanner balance={balance} />
 
         {/* Referral card */}
         {user?.id && <ReferralCard />}
 
         {/* Buy packs */}
+        {PACKS_OPEN ? (
         <section>
           <h2
             className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-5"
@@ -303,6 +244,7 @@ export default function TokensPage() {
             })}
           </div>
         </section>
+        ) : null}
 
         {/* Earn + spend */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -336,7 +278,7 @@ export default function TokensPage() {
               className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
               style={{ background: 'none', WebkitTextFillColor: 'unset' }}
             >
-              What you can unlock
+              What you can buy
             </h2>
             <ul className="list-none p-0 m-0 flex flex-col gap-3">
               {SPEND_WAYS.map((w) => (
@@ -382,7 +324,7 @@ export default function TokensPage() {
                   No transactions yet
                 </p>
                 <p className="text-sm text-hfz-text-secondary mt-1">
-                  Your BROski$ activity will show up here — go earn some! 🎯
+                  Things you buy and rewards from friends show up here. Lesson coins go straight to your balance, so they aren't listed.
                 </p>
               </div>
             </HVZCard>

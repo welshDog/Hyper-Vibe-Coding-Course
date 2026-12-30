@@ -334,26 +334,17 @@ function Hero() {
                   letterSpacing: '0.1em',
                 }}
               >
-                YOUR Z0NE · LIVE
+                EXAMPLE · AFTER LESSON 3
               </div>
-              <span
-                aria-hidden
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: 'var(--color-success-mint)',
-                  boxShadow: '0 0 8px var(--color-success-mint)',
-                }}
-              />
             </div>
-            <HVZProgress value={2840} max={4000} label="⚡ XP · LVL 7" />
+            {/* Lessons 1 to 3 pay 30 + 50 + 30 XP, and level 3 starts at 250. */}
+            <HVZProgress value={110} max={250} label="⚡ XP · LVL 2" />
             <div style={{ marginTop: 14 }}>
-              <HVZProgress value={68} max={100} gradient="gold" label="🪙 BROSKI$ WEEKLY" />
+              <HVZProgress value={3} max={30} gradient="gold" label="🎓 LESSONS" />
             </div>
             <div style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <HVZTag color="mint">✓ Module 03 complete</HVZTag>
-              <HVZTag color="amber">🔥 12-day streak</HVZTag>
+              <HVZTag color="mint">✓ Lesson 3 complete</HVZTag>
+              <HVZTag color="amber">🔥 3-day streak</HVZTag>
             </div>
           </div>
           <div
@@ -384,7 +375,7 @@ function Hero() {
                 }}
                 aria-hidden
               >
-                🤖
+                🐾
               </div>
               <div>
                 <div
@@ -395,10 +386,10 @@ function Hero() {
                     color: 'var(--color-text-primary)',
                   }}
                 >
-                  Spider · AI Mentor
+                  Your pet · AI mentor
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-                  Qwen2.5 · online
+                  Example chat
                 </div>
               </div>
             </div>
@@ -410,7 +401,7 @@ function Hero() {
                 opacity: 0.9,
               }}
             >
-              "Hey BROski♾️ — you're 1 step from finishing today's quest. Want a hint or shall we just ship it? 🚀"
+              "Stuck? Tell me which bit, and we'll take it one small step at a time. 🚀"
             </div>
           </div>
         </div>
@@ -426,21 +417,21 @@ const FEATURES: { icon: string; tag: string; tagColor: TagColor; title: string; 
     tag: 'LEARN',
     tagColor: 'violet',
     title: 'Learn by doing',
-    body: 'Every lesson is a 10-minute build. Watch a tiny clip, copy the vibe, ship it. No 4-hour theory dumps.',
+    body: 'Make your first web page in lesson 1, before you install anything. Every lesson comes in small parts, with a practical task to try.',
   },
   {
     icon: '🪙',
     tag: 'EARN',
     tagColor: 'gold',
     title: 'Earn XP & BROski$',
-    body: 'Real on-chain BROski$ tokens. Real XP that levels up your profile. Your work earns even when you sleep.',
+    body: 'Finish a lesson and its quiz to earn XP and BROski$ coins. XP levels you up. Coins buy food, looks and toys for your pet.',
   },
   {
     icon: '🤖',
     tag: 'GROW',
     tagColor: 'cyan',
-    title: 'AI-powered mentor',
-    body: '29 AI agents on standby. Stuck? Spider drops a hint. Lonely? Bee cheers you on. Never alone in the Z0ne.',
+    title: 'A pet that helps you',
+    body: 'Finish your first lesson and hatch a pet for free. It sits on your lesson pages, so you can ask it for help when you get stuck.',
   },
 ]
 
@@ -461,7 +452,7 @@ function Features() {
               textWrap: 'balance' as CSSProperties['textWrap'],
             }}
           >
-            Three things every other course gets wrong.
+            Three things we do differently.
           </h2>
           <p
             style={{
@@ -530,10 +521,11 @@ function Features() {
 }
 
 // ─── Course preview ───────────────────────────────────────────────────────────
-const QUESTS: { code: string; emoji: string; level: string; levelColor: TagColor; title: string; xp: number; bro: number }[] = [
-  { code: 'M01', emoji: '⚡', level: 'Beginner', levelColor: 'mint', title: 'Your first vibe', xp: 50, bro: 25 },
-  { code: 'M04', emoji: '🤖', level: 'Intermediate', levelColor: 'amber', title: 'Make an AI agent listen', xp: 150, bro: 75 },
-  { code: 'M07', emoji: '🪙', level: 'Hyper-Pro', levelColor: 'pink', title: 'Mint your own BROski$Pet', xp: 500, bro: 250 },
+// Real lessons, copied from hv_modules. Change these if the lessons change.
+const QUESTS: { code: string; slug: string; emoji: string; level: string; levelColor: TagColor; title: string; xp: number; bro: number }[] = [
+  { code: 'M1', slug: 'designing-your-focus-zone', emoji: '🧘', level: 'Beginner', levelColor: 'mint', title: 'Designing Your Focus Zone', xp: 30, bro: 10 },
+  { code: 'M5', slug: 'full-stack-vibe', emoji: '🧠', level: 'Intermediate', levelColor: 'amber', title: 'Full Stack Vibe', xp: 50, bro: 20 },
+  { code: 'M8', slug: 'soulful-entities-ai-pets', emoji: '🐕', level: 'Advanced', levelColor: 'pink', title: 'Soulful Entities & AI Pets', xp: 70, bro: 25 },
 ]
 
 function CoursePreview() {
@@ -579,7 +571,7 @@ function CoursePreview() {
                 margin: 0,
               }}
             >
-              From "first line of code" to "shipped a dNFT pet contract" — every quest pays out in real progress.
+              From your very first web page to AI agents and pets. Every lesson you finish pays XP and BROski$.
             </p>
           </div>
           <Link to="/courses" style={{ textDecoration: 'none' }}>
@@ -629,7 +621,7 @@ function CoursePreview() {
                   🪙 {q.bro} BROski$
                 </span>
               </div>
-              <Link to="/courses" style={{ textDecoration: 'none', display: 'block' }}>
+              <Link to={`/courses/${q.slug}`} style={{ textDecoration: 'none', display: 'block' }}>
                 <HVZButton variant="primary" size="sm" fullWidth>
                   Start quest →
                 </HVZButton>
@@ -710,7 +702,7 @@ function FinalCTA() {
           }}
         >
           <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 12 }}>
-            Not ready to buy? Get an email when we ship something new.
+            Not ready yet? Get an email when we ship something new.
           </p>
           <WaitlistForm source="final-cta" ctaIdle="Notify me" align="center" />
         </div>
@@ -750,9 +742,6 @@ function SiteFooter() {
             >
               Built in Llanelli 🏴󠁧󠁢󠁷󠁬󠁳󠁿 by @welshDog. For brains that build differently.
             </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <HVZTag color="mint">● All systems green</HVZTag>
-            </div>
           </div>
           {(
             [
@@ -900,8 +889,8 @@ function VibeLabsBand() {
                 margin: 0,
               }}
             >
-              Five labs, one path. Start with Claude — no account, no card. Claim
-              real BROski$ when you ship each level.
+              Five labs, one path. Start with Claude, no sign-up needed here. Make a
+              free account when you want to keep your XP and BROski$.
             </p>
           </div>
           <Link to="/vibe-labs" style={{ textDecoration: 'none' }}>

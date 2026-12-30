@@ -222,7 +222,7 @@ export default function Dashboard() {
                 </p>
               </div>
               <span className="text-sm font-semibold text-hfz-gold-light hidden sm:block">
-                View &amp; top up →
+                See your coins →
               </span>
             </div>
           </HVZCard>
