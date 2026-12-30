@@ -21,6 +21,7 @@ import { MintPetButton } from '../components/pets/MintPetButton'
 import { WalletStatusBadge } from '../components/WalletStatusBadge'
 import { PetCard, type Pet } from '../components/pets/PetCard'
 import { PetCardSkeleton } from '../components/pets/PetCardSkeleton'
+import { FoldSection } from '../components/pets/FoldSection'
 import { XpFeed } from '../components/pets/XpFeed'
 import { EvolutionTimeline } from '../components/pets/EvolutionTimeline'
 import { PetSquadRow } from '../components/pets/PetSquadRow'
@@ -225,12 +226,75 @@ export default function Pets() {
     })[0] ||
     null
 
+  const heroStage = heroPet && EVOLUTION_STAGES.find((s) => s.key === heroPet.stage)
+
   const awaitingSync = justMintedTx !== null && !pets.some((p) => p.mint_tx_hash === justMintedTx)
   useEffect(() => {
     if (!awaitingSync) return
     const timer = setTimeout(() => { void refetch() }, 1500)
     return () => clearTimeout(timer)
   }, [awaitingSync, refetch])
+
+  // One gacha-style panel: the rarity odds sit up top and stay visible the
+  // whole time, like a prize table.
+  const mintPanel = (
+    <HVZCard variant="chunky">
+      <div className="flex flex-col gap-5">
+        <div className="rounded-pet-chunky border-2 border-pet-ink/20 bg-pet-lilac/40 px-3 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-pet-ink-soft mb-2">
+            🎲 Every mint rolls one of these — luck of the draw
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {MINT_RARITY_ROW.map((r) => (
+              <HVZTag key={r.key} variant="chunky" color={r.color}>
+                {RARITY_LABELS[r.key]}
+              </HVZTag>
+            ))}
+          </div>
+          <p className="text-[11px] text-pet-ink-soft mt-2">
+            Revealed when your pet hatches. Every mint costs the same (100 BROski$).
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft mb-2">
+            1. Pick a species ({SPECIES.length} available)
+          </p>
+          <SpeciesPicker selected={speciesId} onSelect={setSpeciesId} />
+        </div>
+
+        {species && (
+          <div className="flex flex-col gap-4 border-t-2 border-pet-ink/10 pt-5">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
+                2. Name your {species.displayName}
+              </span>
+              <input
+                type="text"
+                value={petName}
+                onChange={(e) => setPetName(e.target.value)}
+                maxLength={32}
+                placeholder={`e.g. Sparkle, Bytecrunch, ${species.emoji}-Master`}
+                className="rounded-pet-chunky border-4 border-pet-ink bg-pet-cream px-3 py-2 text-pet-ink placeholder:text-pet-ink-soft/50 focus:outline-none focus:ring-2 focus:ring-pet-slime-dark/40"
+              />
+            </label>
+
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
+                3. Mint
+              </span>
+              <WalletStatusBadge />
+              <MintPetButton
+                species={species}
+                petName={petName}
+                onMinted={handleMinted}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </HVZCard>
+  )
 
   return (
     <div className="pet-theme-scope bg-pet-diamond px-4 sm:px-6 lg:px-8 py-8">
@@ -321,14 +385,33 @@ export default function Pets() {
             </HVZCard>
           ) : (
             <div className="flex flex-col gap-4">
+              {/* Pick which pet shows in the big card below. */}
+              {pets.length > 1 && (
+                <ul
+                  className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1"
+                  aria-label={`Your full pet collection (${pets.length})`}
+                >
+                  {pets.map((p, i) => (
+                    <li
+                      key={p.id}
+                      className="shrink-0 motion-safe:animate-fade-in-up"
+                      style={{ animationDelay: `${Math.min(i, 5) * 50}ms` }}
+                    >
+                      <PetCard
+                        pet={p}
+                        size="mini"
+                        selected={p.id === heroPet.id}
+                        onClick={() => setSelectedPetId(p.id)}
+                        equipped={resolveEquipped(p)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               {/* Hero spotlight + sidebar (customise + status for the
-                  spotlighted pet), then evolution full-width below both. This
-                  used to have EvolutionTimeline squeezed into the narrow
-                  sidebar column (its 6-stage horizontal layout had no room to
-                  breathe there) with the sidebar trailing off shorter than
-                  the hero, opening a "dead zone" gap. Full-width now, and the
-                  new PetStatusCard fills the sidebar out to closer to the
-                  hero's height instead of leaving it short. */}
+                  spotlighted pet). PetStatusCard fills the sidebar out to
+                  closer to the hero's height. */}
               <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-4 items-stretch">
                 <div
                   className="relative h-full rounded-pet-chunky"
@@ -362,51 +445,8 @@ export default function Pets() {
               </div>
 
               <PetCareSection pet={heroPet} onActionComplete={() => { void refetch() }} />
-
-              <EvolutionTimeline
-                xp={heroPet.xp ?? 0}
-                stage={heroPet.stage}
-                speciesId={heroPet.species_id}
-                petName={heroPet.pet_name}
-              />
-
-              {/* Collection picker strip — full collection stays reachable
-                  (demoted from the old equal-sized grid, not deleted).
-                  Click a card to re-spotlight it above. */}
-              {pets.length > 1 && (
-                <ul
-                  className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1"
-                  aria-label={`Your full pet collection (${pets.length})`}
-                >
-                  {pets.map((p, i) => (
-                    <li
-                      key={p.id}
-                      className="shrink-0 motion-safe:animate-fade-in-up"
-                      style={{ animationDelay: `${Math.min(i, 5) * 50}ms` }}
-                    >
-                      <PetCard
-                        pet={p}
-                        size="mini"
-                        selected={p.id === heroPet.id}
-                        onClick={() => setSelectedPetId(p.id)}
-                        equipped={resolveEquipped(p)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
           )}
-        </section>
-      )}
-
-      {/* Recent XP activity — the cause→effect feed (authenticated only) */}
-      {userId && (
-        <section aria-labelledby="recent-xp" className="flex flex-col gap-3">
-          <h2 id="recent-xp" className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
-            Recent activity
-          </h2>
-          <XpFeed />
         </section>
       )}
 
@@ -447,70 +487,12 @@ export default function Pets() {
             </HVZCard>
           </div>
         </section>
-      ) : (
-        // One gacha-style panel, not three stacked "Step N" text blocks — the
-        // rarity odds table sits up top and stays visible the whole time,
-        // like a prize table, instead of only appearing after picking a name.
+      ) : showEmptyState && (
         <section aria-labelledby="mint-panel" className="flex flex-col gap-3">
           <h2 id="mint-panel" className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
-            🎰 {pets.length > 0 ? 'Mint Another Pet' : 'Mint Your First Pet'}
+            🎰 Mint Your First Pet
           </h2>
-          <HVZCard variant="chunky">
-            <div className="flex flex-col gap-5">
-              <div className="rounded-pet-chunky border-2 border-pet-ink/20 bg-pet-lilac/40 px-3 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-pet-ink-soft mb-2">
-                  🎲 Every mint rolls one of these — luck of the draw
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {MINT_RARITY_ROW.map((r) => (
-                    <HVZTag key={r.key} variant="chunky" color={r.color}>
-                      {RARITY_LABELS[r.key]}
-                    </HVZTag>
-                  ))}
-                </div>
-                <p className="text-[11px] text-pet-ink-soft mt-2">
-                  Revealed when your pet hatches. Every mint costs the same (100 BROski$).
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft mb-2">
-                  1. Pick a species ({SPECIES.length} available)
-                </p>
-                <SpeciesPicker selected={speciesId} onSelect={setSpeciesId} />
-              </div>
-
-              {species && (
-                <div className="flex flex-col gap-4 border-t-2 border-pet-ink/10 pt-5">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
-                      2. Name your {species.displayName}
-                    </span>
-                    <input
-                      type="text"
-                      value={petName}
-                      onChange={(e) => setPetName(e.target.value)}
-                      maxLength={32}
-                      placeholder={`e.g. Sparkle, Bytecrunch, ${species.emoji}-Master`}
-                      className="rounded-pet-chunky border-4 border-pet-ink bg-pet-cream px-3 py-2 text-pet-ink placeholder:text-pet-ink-soft/50 focus:outline-none focus:ring-2 focus:ring-pet-slime-dark/40"
-                    />
-                  </label>
-
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
-                      3. Mint
-                    </span>
-                    <WalletStatusBadge />
-                    <MintPetButton
-                      species={species}
-                      petName={petName}
-                      onMinted={handleMinted}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          </HVZCard>
+          {mintPanel}
         </section>
       )}
 
@@ -532,37 +514,38 @@ export default function Pets() {
         </section>
       )}
 
-      {/* Section 5 — Top evolvers. Collapsed by default (native <details>,
-          no JS/framer-motion needed) so this supporting content doesn't
-          compete with the hero card + mint panel above for attention —
-          still one click away, and a nested <h2> keeps it in the heading
-          outline for screen-reader navigation even though <summary> is the
-          actual toggle. */}
-      <details className="group flex flex-col gap-2">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-pet-chunky border-2 border-pet-ink/15 bg-pet-lilac/20 px-3 py-2 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
-            Top evolvers
-          </h2>
-          <span className="text-pet-ink-soft transition-transform group-open:rotate-180" aria-hidden>▾</span>
-        </summary>
-        <div className="flex flex-col gap-2 pt-1">
+      {/* Extras: one tidy stack of bars that open on tap. */}
+      <div className="flex flex-col gap-3">
+        {heroPet && (
+          <FoldSection title="Evolution path" hint={heroStage && `${heroStage.label} ${heroStage.emoji}`}>
+            <EvolutionTimeline
+              xp={heroPet.xp ?? 0}
+              stage={heroPet.stage}
+              speciesId={heroPet.species_id}
+              petName={heroPet.pet_name}
+              showTitle={false}
+            />
+          </FoldSection>
+        )}
+        {userId && (
+          <FoldSection title="Recent activity">
+            <XpFeed />
+          </FoldSection>
+        )}
+        {/* Minting moves in here once you own a pet (and while pets load, so
+            the page doesn't jump). */}
+        {userId && !showEmptyState && (
+          <FoldSection title={pets.length > 0 ? 'Mint another pet' : 'Mint a pet'} hint="100 BROski$">
+            {mintPanel}
+          </FoldSection>
+        )}
+        <FoldSection title="Top evolvers">
           <p className="text-[11px] text-pet-ink-soft/70">
             Most-evolved BROskiPets across the squad
           </p>
           <PetSquadRow />
-        </div>
-      </details>
-
-      {/* Section 6 — How XP feeds your pet. Same collapsed-by-default
-          treatment — a once-read explainer, not a recurring focal point. */}
-      <details className="group flex flex-col gap-2">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-pet-chunky border-2 border-pet-ink/15 bg-pet-lilac/20 px-3 py-2 [&::-webkit-details-marker]:hidden">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-pet-ink-soft">
-            How XP feeds your pet
-          </h2>
-          <span className="text-pet-ink-soft transition-transform group-open:rotate-180" aria-hidden>▾</span>
-        </summary>
-        <div className="pt-1">
+        </FoldSection>
+        <FoldSection title="How XP feeds your pet">
           <HVZCard>
             <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <li className="flex flex-col gap-1.5">
@@ -607,8 +590,8 @@ export default function Pets() {
               </li>
             </ol>
           </HVZCard>
-        </div>
-      </details>
+        </FoldSection>
+      </div>
       </div>
     </div>
   )

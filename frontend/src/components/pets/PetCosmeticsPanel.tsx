@@ -99,7 +99,7 @@ export function PetCosmeticsPanel({ pet, bySlot, busySlot, onEquip, onUnequip }:
       {/* All 4 slots always render — an empty slot shows a dashed placeholder
           tile (not just text) so the customise loop stays visible and
           game-like even before a single shop purchase. */}
-      <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-1">
         {PET_SLOTS.map((slot) => {
           const options = bySlot[slot]
           const equippedId = equipped[slot]
@@ -107,7 +107,7 @@ export function PetCosmeticsPanel({ pet, bySlot, busySlot, onEquip, onUnequip }:
           const rowBusy = busySlot === slot
 
           return (
-            <div key={slot} className="flex flex-col gap-2">
+            <div key={slot} className="flex min-w-0 flex-col items-start gap-2">
               <HVZTag variant="chunky" color="violet">
                 {meta.emoji} {meta.label}
               </HVZTag>
@@ -115,9 +115,9 @@ export function PetCosmeticsPanel({ pet, bySlot, busySlot, onEquip, onUnequip }:
               {options.length === 0 ? (
                 <Link
                   to="/shop"
-                  className="flex h-14 w-fit min-w-[160px] items-center gap-2 rounded-hfz-sm border-2 border-dashed border-pet-ink/30 bg-pet-lilac/20 px-3 text-[11px] font-semibold text-pet-ink-soft hover:border-pet-slime-dark hover:text-pet-slime-dark transition-colors"
+                  className="flex min-h-14 w-full items-center gap-2 lg:w-fit lg:min-w-[160px] rounded-hfz-sm border-2 border-dashed border-pet-ink/30 bg-pet-lilac/20 px-3 text-[11px] font-semibold text-pet-ink-soft hover:border-pet-slime-dark hover:text-pet-slime-dark transition-colors"
                 >
-                  <span className="text-lg opacity-50" aria-hidden>{meta.emoji}</span>
+                  <span className="hidden text-lg opacity-50 lg:inline" aria-hidden>{meta.emoji}</span>
                   Empty — get one in the shop →
                 </Link>
               ) : (
