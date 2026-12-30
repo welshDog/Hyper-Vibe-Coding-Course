@@ -93,6 +93,7 @@ export default defineConfig({
     env: {
       VITE_BROSKIPET_CONTRACT_ADDRESS: '0x4daF9e1e9Ebe9240758692Fdd50318a18173A69a',
       VITE_MINT_VIA_RELAY: 'true',
+      VITE_TOKEN_PACKS_OPEN: 'true',
       // One Stripe test link and one real-looking link, to prove only the second opens a plan.
       VITE_STRIPE_STARTER_URL: 'https://buy.stripe.com/test_e2e',
       VITE_STRIPE_PRO_URL: 'https://buy.stripe.com/e2e',
