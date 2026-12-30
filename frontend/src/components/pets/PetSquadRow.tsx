@@ -12,6 +12,7 @@ import { PET_SLOTS } from '../../hooks/useOwnedCosmetics'
 import {
   RARITY_LABELS,
   SPECIES,
+  petArtUrl,
   type Rarity,
 } from '../../lib/species'
 import { STAGE_BY_KEY } from '../../lib/evolution'
@@ -112,7 +113,7 @@ export function PetSquadRow() {
                 // Hero variant — bigger image, top-evolver tag, breathing room.
                 <div className="flex items-start gap-4">
                   <PetPortrait
-                    imageUrl={species.imageUrl}
+                    imageUrl={petArtUrl(species.id, p.stage)}
                     alt={species.displayName}
                     size="lg"
                     rarity={p.rarity}
@@ -153,7 +154,7 @@ export function PetSquadRow() {
                 <>
                   <div className="flex items-center gap-3">
                     <PetPortrait
-                      imageUrl={species.imageUrl}
+                      imageUrl={petArtUrl(species.id, p.stage)}
                       alt={species.displayName}
                       size="sm"
                       rarity={p.rarity}

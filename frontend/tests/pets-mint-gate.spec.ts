@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 /**
  * Logged-out users no longer hit a bare login lock on /pets. They now meet an
- * aspirational DEMO pet ("Nimble Wolf") with one clear CTA — "Claim your pet"
+ * aspirational DEMO pet ("Pixel") with one clear CTA — "Claim your pet"
  * → /register. The mint flow (species picker → name → mint) is still
  * members-only: Step 1 is not rendered until a user is signed in.
  *
@@ -19,7 +19,7 @@ test('pets shows the demo-pet gate (not the mint flow) when logged out', async (
   })
 
   // The demo pet itself + the one primary action.
-  await expect(page.getByText(/nimble wolf/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pixel', exact: true })).toBeVisible()
   await expect(page.getByText(/this could be yours/i)).toBeVisible()
   const claim = page.getByRole('link', { name: /claim your pet/i })
   await expect(claim).toBeVisible()

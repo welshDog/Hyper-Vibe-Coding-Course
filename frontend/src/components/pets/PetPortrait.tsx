@@ -226,6 +226,7 @@ export function PetPortrait({
       <img
         src={imageUrl}
         alt={alt}
+        data-testid={isHero ? 'pet-portrait-art' : undefined}
         loading={isHero ? 'eager' : 'lazy'}
         {...(isHero ? { width: 288, height: 288 } : {})}
         className={`relative h-full w-full ${s.rounded} motion-safe:animate-idle-breath ${

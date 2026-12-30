@@ -27,7 +27,7 @@ import { PetSquadRow } from '../components/pets/PetSquadRow'
 import { PetCosmeticsPanel } from '../components/pets/PetCosmeticsPanel'
 import { PetStatusCard } from '../components/pets/PetStatusCard'
 import { PetCareSection } from '../components/pets/PetCareSection'
-import { useMyPets } from '../hooks/useMyPets'
+import { PETS_CHANGED_EVENT, useMyPets } from '../hooks/useMyPets'
 import { useOwnedCosmetics, PET_SLOTS } from '../hooks/useOwnedCosmetics'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../context/auth'
@@ -59,7 +59,7 @@ const DEMO_PET: Pet = {
   id:              'demo',
   pet_id:          'broski_demo',
   species_id:      'power_pup',
-  pet_name:        'Nimble Wolf',
+  pet_name:        'Pixel',
   rarity:          'rare',
   stage:           'learner',
   mood:            'hyperfocus',
@@ -92,6 +92,11 @@ export default function Pets() {
 
   const { pets, loading: petsLoading, error: petsError, refetch } = useMyPets()
   const { bySlot, byId, refetch: refetchCosmetics } = useOwnedCosmetics()
+  // Refetch here, then tell the chat bubble, which holds its own copy.
+  const refreshPets = async () => {
+    await refetch()
+    window.dispatchEvent(new Event(PETS_CHANGED_EVENT))
+  }
   const [busy, setBusy] = useState(null)          // { petId, slot } | null
   const [equipError, setEquipError] = useState(null)
   const userId = useAuthStore((s) => s.user?.id)
@@ -136,7 +141,7 @@ export default function Pets() {
     if (error || !data?.ok) {
       setEquipError(prettyEquipError(data?.error ?? error?.message))
     } else {
-      await refetch()
+      await refreshPets()
     }
     setBusy(null)
   }
@@ -151,7 +156,7 @@ export default function Pets() {
     if (error || !data?.ok) {
       setEquipError(prettyEquipError(data?.error ?? error?.message))
     } else {
-      await refetch()
+      await refreshPets()
     }
     setBusy(null)
   }
@@ -236,7 +241,7 @@ export default function Pets() {
             🐾 BROski Pets
           </h1>
           <p className="mt-2 text-pet-ink-soft">
-            Mint your AI-evolving Pet on Base. Earn XP through quests, evolve through 6 stages, own it forever.
+            Hatch a coding pet, earn XP from lessons, and evolve it through 6 stages.
           </p>
         </div>
         {/* Page-local resource strip — same useHUD() data as the global HUD,
@@ -336,7 +341,7 @@ export default function Pets() {
                     size="hero"
                     freshMint={heroPet.mint_tx_hash === justMintedTx}
                     equipped={resolveEquipped(heroPet)}
-                    onEvolved={() => { void refetch() }}
+                    onEvolved={() => { void refreshPets() }}
                   />
                 </div>
                 <div className="flex flex-col gap-4">
@@ -349,7 +354,8 @@ export default function Pets() {
                   />
                   <PetStatusCard
                     petName={heroPet.pet_name}
-                    xp={heroPet.xp}
+                    xp={heroPet.xp ?? 0}
+                    stage={heroPet.stage}
                     equippedCount={Object.keys(resolveEquipped(heroPet)).length}
                   />
                 </div>
@@ -357,7 +363,12 @@ export default function Pets() {
 
               <PetCareSection pet={heroPet} onActionComplete={() => { void refetch() }} />
 
-              <EvolutionTimeline xpOverride={heroPet.xp} petName={heroPet.pet_name} />
+              <EvolutionTimeline
+                xp={heroPet.xp ?? 0}
+                stage={heroPet.stage}
+                speciesId={heroPet.species_id}
+                petName={heroPet.pet_name}
+              />
 
               {/* Collection picker strip — full collection stays reachable
                   (demoted from the old equal-sized grid, not deleted).
@@ -416,8 +427,8 @@ export default function Pets() {
                     This could be yours.
                   </p>
                   <p className="mt-1 text-sm text-pet-ink-soft leading-relaxed">
-                    Mint a BROskiPet on Base, then watch it evolve through 6 stages as you
-                    earn XP from quests and modules. Yours forever, on-chain.
+                    Hatch your own pet, then evolve it through 6 stages with the XP you
+                    earn from lessons. Each new stage changes how it looks, right up to HyperFocus God.
                   </p>
                 </div>
                 <Link
@@ -507,11 +518,17 @@ export default function Pets() {
           no hero spotlight above to already cover it (pets.length === 0) —
           otherwise this duplicated the sidebar's EvolutionTimeline verbatim. */}
       {pets.length === 0 && (
-        <section aria-labelledby="evolution-path" className="flex flex-col gap-3">
-          <h2 id="evolution-path" className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
-            Evolution path
-          </h2>
-          <EvolutionTimeline xpOverride={0} />
+        <section aria-label="Evolution path">
+          {userId ? (
+            <EvolutionTimeline xp={0} stage="baby" />
+          ) : (
+            <EvolutionTimeline
+              xp={DEMO_PET_XP}
+              stage={DEMO_PET.stage}
+              speciesId={DEMO_PET.species_id}
+              petName={DEMO_PET.pet_name}
+            />
+          )}
         </section>
       )}
 
@@ -554,28 +571,28 @@ export default function Pets() {
                   1. Earn XP
                 </p>
                 <p className="text-xs text-pet-ink-soft leading-relaxed">
-                  Quests, course modules, and rift events drop XP into your HUD.
-                  Finish a lesson each day to grow your streak.
+                  Every lesson you finish gives XP to you and your pets.
+                  Finish one each day to grow your streak.
                 </p>
               </li>
               <li className="flex flex-col gap-1.5">
                 <span className="text-2xl leading-none" aria-hidden>📈</span>
                 <p className="text-sm font-bold text-pet-ink">
-                  2. Pet evolves
+                  2. Evolve your pet
                 </p>
                 <p className="text-xs text-pet-ink-soft leading-relaxed">
-                  Hit a stage threshold and your pet automatically levels up:
+                  When your pet has enough XP, press Evolve on its card:
                   Baby → Learner → Builder → Shipper → HyperFocus God → Legend.
                 </p>
               </li>
               <li className="flex flex-col gap-1.5">
                 <span className="text-2xl leading-none" aria-hidden>🏆</span>
                 <p className="text-sm font-bold text-pet-ink">
-                  3. Bigger rewards
+                  3. See its new look
                 </p>
                 <p className="text-xs text-pet-ink-soft leading-relaxed">
-                  Higher-stage pets unlock squad clout, future drops, and
-                  multiplied BROski$ on quests. Legend = forever bragging rights.
+                  Your pet's picture changes as it grows, and Legends get a
+                  gold glow. The most evolved pets show in Top evolvers.
                 </p>
               </li>
               <li className="flex flex-col gap-1.5">

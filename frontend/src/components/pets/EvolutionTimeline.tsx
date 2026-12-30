@@ -1,31 +1,32 @@
 // EvolutionTimeline — Section 4 of /pets.
 //
-// Static educational element: shows all six evolution stages and where the
-// student currently sits based on their HUD XP. Locked stages dim, the
-// current stage glows violet, unlocked ones get a checkmark. A progress
-// bar underneath shows XP toward the next stage (or a "fully evolved"
-// callout once at Legend).
+// Shows all six evolution stages with the species' real art, and where the pet
+// sits. "You are here" is the pet's saved stage, the same one its card shows.
+// Stages its XP has earned but it hasn't evolved into yet say "Ready!".
 
 import { HVZCard, HVZTag } from '../ui/hvz'
-import { useHUD } from '../../hooks/useHUD'
 import {
   EVOLUTION_STAGES,
-  progressInStage,
+  stageForXp,
+  type PetStage,
 } from '../../lib/evolution'
+import { petArtUrl, type SpeciesId } from '../../lib/species'
 
 type Props = {
-  /** Override the XP value (otherwise read from the pet's own xp). */
-  xpOverride?: number
+  xp: number
+  /** The pet's saved stage. */
+  stage: PetStage
+  /** Show this species' art. Omit to show the stage emojis. */
+  speciesId?: SpeciesId
   /** Pet's display name, used in the "{petName} XP" header. Omit for the
       generic educational preview (no specific pet spotlighted yet). */
   petName?: string
 }
 
-export function EvolutionTimeline({ xpOverride, petName }: Props) {
-  const hud = useHUD()
-  const xp = xpOverride ?? hud?.xp ?? 0
-  const { stage: currentKey, current, next } = progressInStage(xp)
-  const currentIdx = EVOLUTION_STAGES.findIndex((s) => s.key === currentKey)
+export function EvolutionTimeline({ xp, stage, speciesId, petName }: Props) {
+  const currentIdx = EVOLUTION_STAGES.findIndex((s) => s.key === stage)
+  const earnedIdx = EVOLUTION_STAGES.findIndex((s) => s.key === stageForXp(xp))
+  const isReady = earnedIdx > currentIdx
   const nextStage = EVOLUTION_STAGES[currentIdx + 1]
   const atMax = !nextStage
 
@@ -47,35 +48,18 @@ export function EvolutionTimeline({ xpOverride, petName }: Props) {
         Asymmetric grid:
           mobile: 2 cols, sm: 3 cols (no col-span — current stays normal width)
           lg: 7 cols total (5 stages × 1 col + current × 2 cols) so current has visual weight
-        Connector line sits behind tiles at lg only. Its fill is a genuine
-        progress bridge from the current stage toward the next — not just a
-        discrete per-stage jump — so being 415/500 XP through Baby shows as
-        partway across the Baby->Learner segment, not identical to being at
-        1/500. `stageProgressFraction` is the same current/next ratio the
-        HVZProgress bar below already uses, just applied to line position.
       */}
-      <ol className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 sm:gap-3">
-        {/* Dim base trajectory — full width */}
-        <div
-          aria-hidden
-          className="hidden lg:block absolute left-0 right-0 top-1/2 -translate-y-1/2 h-px bg-pet-ink/15 z-0"
-        />
-        {/* Lit XP-gradient trajectory — up to current stage center */}
-        <div
-          aria-hidden
-          className="hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 h-[3px] bg-pet-slime shadow-pet-outline z-0 motion-safe:transition-[width] motion-safe:duration-700 motion-safe:ease-out"
-          style={{ width: `${atMax ? 100 : ((currentIdx + (next > 0 ? current / next : 0)) / 7) * 100}%` }}
-        />
-
+      <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 sm:gap-3">
         {EVOLUTION_STAGES.map((s, i) => {
           const reached = i <= currentIdx
           const isCurrent = i === currentIdx
+          const ready = !reached && i <= earnedIdx
           const isLegend = s.key === 'legend' && reached
 
           return (
             <li
               key={s.key}
-              className={`relative z-10 ${isCurrent ? 'lg:col-span-2' : ''}`}
+              className={isCurrent ? 'lg:col-span-2' : undefined}
             >
               <div
                 aria-current={isCurrent ? 'step' : undefined}
@@ -87,14 +71,28 @@ export function EvolutionTimeline({ xpOverride, petName }: Props) {
                     ? 'border-pet-gold-dark/50 bg-pet-gold/10'
                     : reached
                     ? 'border-pet-slime-dark/50 bg-pet-slime/10'
-                    : 'border-pet-ink/15 bg-pet-lilac/20 opacity-60',
+                    : ready
+                    ? 'border-pet-gold-dark/50 bg-pet-gold/10'
+                    : 'border-pet-ink/15 bg-pet-lilac/20',
                 ].join(' ')}
                 style={{ animationDelay: `${i * 50}ms` }}
               >
-                <span className={`leading-none ${isCurrent ? 'text-3xl lg:text-4xl' : 'text-2xl'}`} aria-hidden>
-                  {s.emoji}
-                </span>
+                {speciesId ? (
+                  <img
+                    src={petArtUrl(speciesId, s.key)}
+                    alt=""
+                    loading="lazy"
+                    className={`aspect-square rounded-hfz-sm object-cover ${isCurrent ? 'w-28' : 'w-20'} ${
+                      reached || ready ? '' : 'opacity-60 grayscale'
+                    }`}
+                  />
+                ) : (
+                  <span className={`leading-none ${isCurrent ? 'text-3xl lg:text-4xl' : 'text-2xl'}`} aria-hidden>
+                    {s.emoji}
+                  </span>
+                )}
                 <p className={`font-bold text-pet-ink ${isCurrent ? 'text-sm' : 'text-xs'}`}>
+                  {speciesId && <span aria-hidden>{s.emoji} </span>}
                   {s.label}
                 </p>
                 {/* The current tile's own threshold (e.g. Baby's "0 XP") reads
@@ -110,9 +108,11 @@ export function EvolutionTimeline({ xpOverride, petName }: Props) {
                 {isCurrent ? (
                   <HVZTag variant="chunky" color="gold">You are here</HVZTag>
                 ) : reached ? (
-                  <span className="text-[10px] text-pet-slime-dark font-semibold">✓ Unlocked</span>
+                  <span className="text-xs text-pet-ink font-semibold">✓ Unlocked</span>
+                ) : ready ? (
+                  <span className="text-xs text-pet-ink font-bold">✨ Ready!</span>
                 ) : (
-                  <span className="text-[10px] text-pet-ink-soft/70">Locked</span>
+                  <span className="text-xs text-pet-ink-soft">Locked</span>
                 )}
               </div>
             </li>
@@ -127,13 +127,11 @@ export function EvolutionTimeline({ xpOverride, petName }: Props) {
           </p>
         </div>
       ) : (
-        // The numeric "Next: X / Y" progress bar used to live here, but it
-        // repeated the hero card's XPBar verbatim right above this section —
-        // the tile grid's "You are here" marker + lit connector line already
-        // carry that progress visually within this component.
-        <p className="text-[11px] text-pet-ink-soft mt-4">
-          Earn XP from quests, course progress, and rift events. Your pet
-          evolves automatically.
+        // No progress bar here: the hero card's XPBar already shows it.
+        <p className="text-sm text-pet-ink-soft mt-4">
+          {isReady
+            ? `Press the Evolve button on ${petName ?? 'your pet'}'s card to unlock the new look.`
+            : 'Finish lessons to earn XP. When your pet has enough, an Evolve button appears on its card.'}
         </p>
       )}
     </HVZCard>

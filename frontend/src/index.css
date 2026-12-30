@@ -233,3 +233,14 @@
   body #course-certificate, body #course-certificate * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #course-certificate { position: fixed; inset: 0; margin: auto; height: fit-content; }
 }
+
+/* Pet evolution reveal: the old picture flashes, then fades to the new one. */
+@keyframes pet-evolve-old {
+  0%, 35% { opacity: 1; filter: brightness(1); }
+  65%     { opacity: 1; filter: brightness(3) saturate(0); }
+  100%    { opacity: 0; filter: brightness(3) saturate(0); }
+}
+.pet-evolve-old { animation: pet-evolve-old 1.6s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .pet-evolve-old { display: none; }
+}

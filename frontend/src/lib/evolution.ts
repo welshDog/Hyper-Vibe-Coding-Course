@@ -43,6 +43,15 @@ export function stageForXp(xp: number): PetStage {
 }
 
 /**
+ * The stage a pet has earned but not evolved into yet, or null when it is up
+ * to date. evolve_pet() jumps straight to this stage, even past others.
+ */
+export function pendingStage(stage: PetStage, xp: number): EvolutionStage | null {
+  const earned = STAGE_BY_KEY[stageForXp(xp)]
+  return earned.minXp > STAGE_BY_KEY[stage].minXp ? earned : null
+}
+
+/**
  * Progress within the current stage.
  * - `current` — XP earned beyond the current stage's threshold
  * - `next` — XP gap between current stage and next stage (Infinity at legend)
