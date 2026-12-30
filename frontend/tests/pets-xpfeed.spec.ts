@@ -113,7 +113,7 @@ test.describe('Pets — recent XP activity feed', () => {
     await signIn(page)
     await page.goto('/pets')
 
-    await expect(page.getByRole('heading', { name: /recent activity/i })).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('heading', { name: /recent activity/i }).click({ timeout: 30_000 })
 
     const dailyRow  = page.getByRole('listitem').filter({ hasText: 'Daily streak' })
     const commitRow = page.getByRole('listitem').filter({ hasText: 'Git commit' })
@@ -143,7 +143,7 @@ test.describe('Pets — recent XP activity feed', () => {
     await signIn(page)
     await page.goto('/pets')
 
-    await expect(page.getByRole('heading', { name: /recent activity/i })).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('heading', { name: /recent activity/i }).click({ timeout: 30_000 })
     await expect(page.getByText(/your first xp lands here/i)).toBeVisible()
     // No event rows rendered.
     await expect(page.getByText(/broski\$/i).filter({ hasText: /\+/ })).toHaveCount(0)
