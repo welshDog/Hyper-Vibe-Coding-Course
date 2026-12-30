@@ -13,6 +13,9 @@ import { useAuthStore } from '../context/auth'
 import { supabase } from '../lib/supabase'
 import type { Pet } from '../components/pets/PetCard'
 
+/** Fired on window by /pets after it changes a pet. */
+export const PETS_CHANGED_EVENT = 'hvz:pets-changed'
+
 type UseMyPetsResult = {
   pets:    Pet[]
   loading: boolean

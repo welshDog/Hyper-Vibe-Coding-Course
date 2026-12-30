@@ -10,7 +10,7 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { HVZCard, HVZTag, type TagColor } from '../ui/hvz'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
-import { getSpecies, RARITY_LABELS, type Rarity, type SpeciesId } from '../../lib/species'
+import { getSpecies, petArtUrl, RARITY_LABELS, type Rarity, type SpeciesId } from '../../lib/species'
 import {
   baseScanTxUrl,
   STAGE_BY_KEY,
@@ -110,7 +110,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
       >
         <div className="flex items-center gap-3">
           <PetPortrait
-            imageUrl={species.imageUrl}
+            imageUrl={petArtUrl(pet.species_id, pet.stage)}
             alt={species.displayName}
             size="sm"
             rarity={pet.rarity}
@@ -200,8 +200,13 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
           </div>
         )}
 
+        {/* Above the picture: below it, people had to scroll to find it. */}
+        {onEvolved && !demo && (
+          <EvolveButton key={pet.id} pet={pet} onEvolved={onEvolved} />
+        )}
+
         <PetPortrait
-          imageUrl={species.imageUrl}
+          imageUrl={petArtUrl(pet.species_id, pet.stage)}
           alt={species.displayName}
           size={portraitSize}
           rarity={pet.rarity}
@@ -225,8 +230,12 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
             <div className="min-w-0">
               <h3 className={`font-bold tracking-tight text-pet-ink truncate ${isHero ? 'text-2xl' : 'text-lg'}`}>{pet.pet_name}</h3>
               <p className="text-xs text-pet-ink-soft">
-                <span className="font-mono">{pet.pet_id}</span>
-                <span className="opacity-60"> · </span>
+                {!demo && (
+                  <>
+                    <span className="font-mono">{pet.pet_id}</span>
+                    <span className="opacity-60"> · </span>
+                  </>
+                )}
                 {species.displayName}
               </p>
             </div>
@@ -240,7 +249,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
                 <span className="ml-2 opacity-70">· {pet.evolution_count}× evolved</span>
               )}
             </p>
-            <XPBar xp={xp} isEvolving={isEvolving} />
+            <XPBar xp={xp} stage={pet.stage} isEvolving={isEvolving} />
           </div>
 
           <footer className={`flex flex-wrap items-center gap-2 ${isHero ? 'justify-center mt-5' : 'mt-3'}`}>
@@ -261,10 +270,6 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
               </a>
             )}
           </footer>
-
-          {onEvolved && !demo && (
-            <EvolveButton pet={pet} onEvolved={onEvolved} />
-          )}
         </div>
       </div>
     </HVZCard>

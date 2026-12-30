@@ -21,7 +21,9 @@ import type { SpeciesId, MoodTrigger } from '../../lib/petPersonalities'
 import { useOwnedCosmetics, type PetSlot } from '../../hooks/useOwnedCosmetics'
 import { HVZButton } from '../ui/hvz'
 import { MoodBadge } from './MoodBadge'
-import { MOOD_LABEL, type PetMood } from '../../lib/evolution'
+import { PetPortrait } from './PetPortrait'
+import { MOOD_LABEL, type PetMood, type PetStage } from '../../lib/evolution'
+import { petArtUrl } from '../../lib/species'
 
 // ---- Types ------------------------------------------------
 
@@ -34,6 +36,8 @@ type BubbleProps = {
   triggerMood?: MoodTrigger
   /** Active pet's contract id ("broski_42") — sent to the chat function. */
   petId?: string
+  /** The pet's saved stage, which picks its picture. Omit when they own no pet. */
+  stage?: PetStage
   /** Equipped cosmetics by slot → shop_item id (from pets.cosmetics). */
   cosmetics?: Partial<Record<PetSlot, string>>
   /** The pet's current mood from pets.mood — seeds the avatar mood ring. */
@@ -84,6 +88,7 @@ export default function PetMentorBubble({
   currentModule,
   triggerMood,
   petId,
+  stage,
   cosmetics,
   initialMood,
 }: BubbleProps) {
@@ -232,9 +237,6 @@ export default function PetMentorBubble({
     void sendMessage(input)
   }
 
-  const auraArt = art('aura')
-  const frameArt = art('frame')
-  const badgeArt = art('badge')
   const bgArt = art('background')
 
   // ---- Render -----------------------------------------------
@@ -363,43 +365,28 @@ export default function PetMentorBubble({
         title={`${personality.displayName} — ${MOOD_LABEL[mood]}`}
         aria-label={open ? 'Minimise mentor chat' : `Open chat with ${personality.displayName} (${MOOD_LABEL[mood]})`}
         aria-expanded={open}
-        className={`pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-hfz-full border-2 bg-hfz-midnight text-2xl transition-all duration-hfz-fast ease-hfz-smooth hover:scale-110 focus:outline-none focus:ring-2 focus:ring-hfz-violet-light ${MOOD_RING[mood].border} ${MOOD_RING[mood].glow} ${mood === 'evolving' ? 'motion-safe:animate-border-pulse' : ''}`}
+        className={`pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-hfz-md border-2 bg-hfz-midnight text-2xl transition-all duration-hfz-fast ease-hfz-smooth hover:scale-110 focus:outline-none focus:ring-2 focus:ring-hfz-violet-light ${MOOD_RING[mood].border} ${MOOD_RING[mood].glow} ${mood === 'evolving' ? 'motion-safe:animate-border-pulse' : ''}`}
       >
-        {/* aura — soft glow ring behind the pet */}
-        {auraArt?.image_url && (
-          <img
-            src={auraArt.image_url}
-            alt=""
-            aria-hidden
-            loading="lazy"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.3] rounded-hfz-full object-contain opacity-80 blur-[1px] mix-blend-screen"
-          />
-        )}
-
-        <span className="relative motion-safe:animate-idle-breath" aria-hidden>
-          {personality.emoji}
-        </span>
-
-        {/* frame — decorative border on top */}
-        {frameArt?.image_url && (
-          <img
-            src={frameArt.image_url}
-            alt=""
-            aria-hidden
-            loading="lazy"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.14] object-contain"
-          />
-        )}
-
-        {/* badge — corner chip */}
-        {badgeArt?.image_url && (
-          <img
-            src={badgeArt.image_url}
-            alt={badgeArt.name}
-            title={badgeArt.name}
-            loading="lazy"
-            className="absolute -bottom-1 -right-1 h-6 w-6 object-contain drop-shadow"
-          />
+        {/* The pet itself, dressed the same way as on /pets. Someone with no
+            pet yet gets the mentor's emoji. */}
+        {stage ? (
+          <span data-testid="pet-bubble">
+            <PetPortrait
+              imageUrl={petArtUrl(speciesId, stage)}
+              alt=""
+              size="sm"
+              equipped={{
+                aura:       art('aura') ?? undefined,
+                frame:      art('frame') ?? undefined,
+                badge:      art('badge') ?? undefined,
+                background: bgArt ?? undefined,
+              }}
+            />
+          </span>
+        ) : (
+          <span className="relative motion-safe:animate-idle-breath" aria-hidden>
+            {personality.emoji}
+          </span>
         )}
       </button>
     </div>

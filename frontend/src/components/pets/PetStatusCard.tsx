@@ -9,13 +9,15 @@
 
 import { Link } from 'react-router-dom'
 import { HVZCard } from '../ui/hvz'
-import { EVOLUTION_STAGES, progressInStage } from '../../lib/evolution'
+import { EVOLUTION_STAGES, pendingStage, type PetStage } from '../../lib/evolution'
 import { PET_SLOTS } from '../../hooks/useOwnedCosmetics'
 
 type Props = {
   petName:        string
   /** Total XP — same source PetCard/XPBar use (the pet's own xp column). */
   xp:             number
+  /** The pet's saved stage. */
+  stage:          PetStage
   /** How many of the 4 cosmetic slots currently have something equipped. */
   equippedCount:  number
 }
@@ -23,10 +25,10 @@ type Props = {
 // Mood ("Ready to train" etc.) intentionally lives only on the hero PetCard
 // now — it was repeated here right next to it, and the hero card is the
 // higher-visibility spot.
-export function PetStatusCard({ petName, xp, equippedCount }: Props) {
-  const { stage } = progressInStage(xp)
+export function PetStatusCard({ petName, xp, stage, equippedCount }: Props) {
+  const pending = pendingStage(stage, xp)
   const stageIdx = EVOLUTION_STAGES.findIndex((s) => s.key === stage)
-  const nextStage = EVOLUTION_STAGES[stageIdx + 1]
+  const nextStage = pending ?? EVOLUTION_STAGES[stageIdx + 1]
 
   return (
     <HVZCard variant="chunky" padding={16}>
@@ -37,7 +39,7 @@ export function PetStatusCard({ petName, xp, equippedCount }: Props) {
 
         <div className="flex flex-col gap-1.5 text-xs text-pet-ink-soft">
           <p>
-            🎯 Next target:{' '}
+            🎯 {pending ? 'Ready now:' : 'Next target:'}{' '}
             <span className="font-semibold text-pet-ink">
               {nextStage ? `${nextStage.label} ${nextStage.emoji}` : 'Fully evolved 👑'}
             </span>

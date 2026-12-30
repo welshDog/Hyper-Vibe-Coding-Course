@@ -22,6 +22,8 @@ const TONES: Record<TagColor, { bg: string; bd: string; tx: string }> = {
 export function HVZTag({ children, color = 'violet', style, variant = 'default' }: Props) {
   const t = TONES[color]
   const chunky = variant === 'chunky'
+  // Pale gold text on cream can't be read, so chunky gold is ink on solid gold.
+  const solidGold = chunky && color === 'gold'
   return (
     <span
       style={{
@@ -30,9 +32,9 @@ export function HVZTag({ children, color = 'violet', style, variant = 'default' 
         gap: 6,
         padding: chunky ? '5px 12px' : '4px 10px',
         borderRadius: 9999,
-        background: chunky ? '#FFF8EC' : t.bg,
+        background: solidGold ? '#F6C445' : chunky ? '#FFF8EC' : t.bg,
         border: chunky ? '3px solid #241C3D' : `1px solid ${t.bd}`,
-        color: t.tx,
+        color: solidGold ? '#241C3D' : t.tx,
         fontSize: 12,
         fontWeight: chunky ? 700 : 600,
         letterSpacing: '0.04em',

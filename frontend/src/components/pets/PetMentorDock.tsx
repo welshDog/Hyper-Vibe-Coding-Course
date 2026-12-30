@@ -8,9 +8,10 @@
 // chrome, not a global shell above all three chrome systems — standalone routes
 // (Landing, vibe-labs, learn, welcome) do not mount it.
 
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../context/auth'
-import { useMyPets } from '../../hooks/useMyPets'
+import { PETS_CHANGED_EVENT, useMyPets } from '../../hooks/useMyPets'
 import type { SpeciesId } from '../../lib/petPersonalities'
 import PetMentorBubble from './PetMentorBubble'
 
@@ -34,8 +35,16 @@ function sectionLabel(pathname: string): string {
 
 export function PetMentorDock() {
   const user = useAuthStore((s) => s.user)
-  const { pets } = useMyPets()
+  const { pets, refetch } = useMyPets()
   const { pathname } = useLocation()
+
+  // /pets keeps its own copy of the pets, so it tells us when one evolves or
+  // changes outfit. Without this the bubble shows the old look until reload.
+  useEffect(() => {
+    const onChange = () => { void refetch() }
+    window.addEventListener(PETS_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(PETS_CHANGED_EVENT, onChange)
+  }, [refetch])
 
   // Hooks run unconditionally above; gate the render here.
   if (!user) return null
@@ -48,6 +57,7 @@ export function PetMentorDock() {
       speciesId={speciesId}
       currentModule={sectionLabel(pathname)}
       petId={pet?.pet_id}
+      stage={pet?.stage}
       cosmetics={pet?.cosmetics}
       initialMood={pet?.mood}
     />

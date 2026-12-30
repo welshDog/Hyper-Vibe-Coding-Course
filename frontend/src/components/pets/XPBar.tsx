@@ -9,15 +9,18 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { HVZProgress } from '../ui/hvz'
-import { progressInStage, EVOLUTION_STAGES } from '../../lib/evolution'
+import { progressInStage, pendingStage, EVOLUTION_STAGES, type PetStage } from '../../lib/evolution'
 
 type Props = {
   xp:           number
+  /** The pet's saved stage. When XP has earned a later one, say so. */
+  stage:        PetStage
   /** When true, a soft violet glow pulses on the bar. */
   isEvolving?:  boolean
 }
 
-export function XPBar({ xp, isEvolving = false }: Props) {
+export function XPBar({ xp, stage: savedStage, isEvolving = false }: Props) {
+  const pending = pendingStage(savedStage, xp)
   const { stage, current, next } = progressInStage(xp)
   // Current stage name/emoji already appears in the "Stage: X" caption
   // PetCard renders right above this bar — the label here only names the
@@ -42,16 +45,18 @@ export function XPBar({ xp, isEvolving = false }: Props) {
     setRenderedCurrent(current)
   }, [current])
 
-  const label = atMax ? '👑 Fully evolved' : `Next: ${nextStage.label} ${nextStage.emoji}`
+  const label = pending
+    ? `Ready to evolve: ${pending.label} ${pending.emoji}`
+    : atMax ? '👑 Fully evolved' : `Next: ${nextStage.label} ${nextStage.emoji}`
 
   return (
     <div
       className={isEvolving ? 'rounded-full ring-2 ring-pet-slime-dark/60 shadow-pet-outline motion-safe:animate-border-pulse' : undefined}
     >
       <HVZProgress
-        value={atMax ? 100 : renderedCurrent}
-        max={atMax ? 100 : next}
-        gradient={atMax ? 'gold' : 'xp'}
+        value={pending ? xp : atMax ? 100 : renderedCurrent}
+        max={pending ? pending.minXp : atMax ? 100 : next}
+        gradient={pending || atMax ? 'gold' : 'xp'}
         label={label}
         trackStyle={{ border: '2px solid #241C3D', background: '#FFF8EC' }}
       />
