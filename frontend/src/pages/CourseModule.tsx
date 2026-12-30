@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { isValidElement, useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -8,6 +8,7 @@ import { useHUD } from '../hooks/useHUD';
 import { useModuleCompletion } from '../hooks/useModuleCompletion';
 import CodeBox from '../components/lesson/CodeBox';
 import LessonFinish, { type LessonReward } from '../components/lesson/LessonFinish';
+import MakeItNow from '../components/lesson/MakeItNow';
 import LessonStepBar from '../components/lesson/LessonStepBar';
 import { useLessonSteps } from '../hooks/useLessonSteps';
 import { splitLesson } from '../lib/lessonSteps';
@@ -66,7 +67,16 @@ function sanitizeQuizPayload(value: HvQuizPayload): HvQuizPayload {
 // ── Markdown rendering ──────────────────────────────────────────
 // react-markdown + remark-gfm renders the rewrite docs in full:
 // tables, blockquote callouts, fenced code, links, nested lists.
-const MARKDOWN_PARTS = { pre: CodeBox };
+// A ```make-it-now block becomes a box to build in; any other code block gets a Copy button.
+function LessonCode(props: ComponentPropsWithoutRef<'pre'>) {
+  const code = props.children;
+  if (isValidElement<{ className?: string; children?: unknown }>(code) && code.props.className?.includes('language-make-it-now')) {
+    return <MakeItNow starter={String(code.props.children).replace(/\n$/, '')} />;
+  }
+  return <CodeBox {...props} />;
+}
+
+const MARKDOWN_PARTS = { pre: LessonCode };
 
 function Markdown({ content }: { content: string }) {
   return (
