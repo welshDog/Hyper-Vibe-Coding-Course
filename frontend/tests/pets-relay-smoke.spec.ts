@@ -290,13 +290,8 @@ test.describe('Pets relay mint smoke', () => {
     await page.goto('/pets')
 
     // Pick a species first (balance gate is revealed after species selection)
-    // "Pick a species" is a sub-label (not a heading) inside the merged
-    // "Mint Another Pet" gacha panel since the mint-flow consolidation —
-    // getByText matches its text regardless of element type.
-    // Anchored to "(N available)" — the empty-collection state separately
-    // renders its own unrelated "Pick a species below..." copy, and a bare
-    // /pick a species/i match is ambiguous (strict-mode violation) once
-    // that's on screen too.
+    // Minting sits in a bar that opens on tap.
+    await page.locator('summary').filter({ hasText: 'Mint a pet' }).click({ timeout: 20_000 })
     await expect(page.getByText(/pick a species \(\d+ available\)/i)).toBeVisible({ timeout: 20_000 })
 
     // Blizzard Lizard has no unlockXp — always available
@@ -352,13 +347,8 @@ test.describe('Pets relay mint smoke', () => {
     await signIn(page)
     await page.goto('/pets')
 
-    // "Pick a species" is a sub-label (not a heading) inside the merged
-    // "Mint Another Pet" gacha panel since the mint-flow consolidation —
-    // getByText matches its text regardless of element type.
-    // Anchored to "(N available)" — the empty-collection state separately
-    // renders its own unrelated "Pick a species below..." copy, and a bare
-    // /pick a species/i match is ambiguous (strict-mode violation) once
-    // that's on screen too.
+    // Minting sits in a bar that opens on tap.
+    await page.locator('summary').filter({ hasText: 'Mint a pet' }).click({ timeout: 20_000 })
     await expect(page.getByText(/pick a species \(\d+ available\)/i)).toBeVisible({ timeout: 20_000 })
     await page.getByRole('button', { name: /choose blizzard lizard/i }).click()
 
@@ -431,13 +421,8 @@ test.describe('Pets relay mint smoke', () => {
     // ── A: UI gates ──
     // With 150 tokens, species selected, and name filled, only wallet connection
     // is missing — proving the relay path has no other blocker.
-    // "Pick a species" is a sub-label (not a heading) inside the merged
-    // "Mint Another Pet" gacha panel since the mint-flow consolidation —
-    // getByText matches its text regardless of element type.
-    // Anchored to "(N available)" — the empty-collection state separately
-    // renders its own unrelated "Pick a species below..." copy, and a bare
-    // /pick a species/i match is ambiguous (strict-mode violation) once
-    // that's on screen too.
+    // Minting sits in a bar that opens on tap.
+    await page.locator('summary').filter({ hasText: 'Mint a pet' }).click({ timeout: 20_000 })
     await expect(page.getByText(/pick a species \(\d+ available\)/i)).toBeVisible({ timeout: 20_000 })
     await page.getByRole('button', { name: /choose blizzard lizard/i }).click()
     await expect(page.getByText(/2\..*name your blizzard lizard/i)).toBeVisible({ timeout: 15_000 })
@@ -545,13 +530,8 @@ test.describe('Pets relay mint smoke', () => {
     await page.goto('/pets')
 
     // ── Step 1: pick a species ──
-    // "Pick a species" is a sub-label (not a heading) inside the merged
-    // "Mint Another Pet" gacha panel since the mint-flow consolidation —
-    // getByText matches its text regardless of element type.
-    // Anchored to "(N available)" — the empty-collection state separately
-    // renders its own unrelated "Pick a species below..." copy, and a bare
-    // /pick a species/i match is ambiguous (strict-mode violation) once
-    // that's on screen too.
+    // Minting sits in a bar that opens on tap.
+    await page.locator('summary').filter({ hasText: 'Mint a pet' }).click({ timeout: 20_000 })
     await expect(page.getByText(/pick a species \(\d+ available\)/i)).toBeVisible({ timeout: 20_000 })
     await page.getByRole('button', { name: /choose blizzard lizard/i }).click()
 

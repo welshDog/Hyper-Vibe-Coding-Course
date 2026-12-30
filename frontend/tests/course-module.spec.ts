@@ -499,6 +499,26 @@ test.describe('/courses/:slug — Module Detail', () => {
     await installSupabaseMocks(page, { authenticated: true, finished });
   };
 
+  test('a finished lesson offers a free pet, but only to someone without one', async ({ page }) => {
+    await loginHaving(page, ['mod-1']);
+    let pets: unknown[] = [];
+    await page.route('**/rest/v1/pets**', (route) => fulfillJson(route, pets));
+    await page.route('**/rest/v1/module_completions**', (route) =>
+      fulfillJson(route, [{ id: 'done-1', module_id: 'mod-1', completed_at: '2026-12-29T12:00:00Z' }]));
+    await navigateClient(page, '/courses/m1');
+    const card = page.getByTestId('lesson-finish');
+    await expect(card.getByRole('link', { name: /hatch it now/i })).toHaveAttribute('href', '/pets');
+
+    pets = [{ id: 'p1', pet_id: 'broski_1', species_id: 'power_pup', pet_name: 'Luna', rarity: 'rare', stage: 'baby', mood: 'idle', evolution_count: 0, xp: 5, mint_tx_hash: '0x1', ipfs_cid: 'c', chain_id: 84532, created_at: '2026-12-01T00:00:00Z' }];
+    await navigateClient(page, '/courses');
+    await expect(page.getByTestId('module-card').first()).toBeVisible();
+    const asked = page.waitForResponse('**/rest/v1/pets**');
+    await navigateClient(page, '/courses/m1');
+    await asked;
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/free pet/i)).toHaveCount(0);
+  });
+
   test('finishing the course leads to a certificate, even when the last lesson done is not the final one', async ({ page, browserName }) => {
     await loginHaving(page, ['mod-2']);
     await navigateClient(page, '/courses/m1');

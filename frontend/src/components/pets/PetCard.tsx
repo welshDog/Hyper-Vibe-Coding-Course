@@ -10,7 +10,7 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { HVZCard, HVZTag, type TagColor } from '../ui/hvz'
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion'
-import { getSpecies, petArtUrl, RARITY_LABELS, type Rarity, type SpeciesId } from '../../lib/species'
+import { getSpecies, isStarterPetId, petArtUrl, RARITY_LABELS, type Rarity, type SpeciesId } from '../../lib/species'
 import {
   baseScanTxUrl,
   STAGE_BY_KEY,
@@ -51,9 +51,10 @@ export type Pet = {
   happiness_updated_at:   string
   last_play_at:           string | null
   last_evolved_at: string | null
-  mint_tx_hash:    `0x${string}`
-  ipfs_cid:        string
-  chain_id:        number
+  /** Empty for a free starter pet, along with the two below. */
+  mint_tx_hash:    `0x${string}` | null
+  ipfs_cid:        string | null
+  chain_id:        number | null
   created_at:      string
   /** Equipped cosmetics by slot → shop_item uuid. Written via the equip RPC. */
   cosmetics?:      Partial<Record<PetCosmeticSlot, string>>
@@ -230,7 +231,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
             <div className="min-w-0">
               <h3 className={`font-bold tracking-tight text-pet-ink truncate ${isHero ? 'text-2xl' : 'text-lg'}`}>{pet.pet_name}</h3>
               <p className="text-xs text-pet-ink-soft">
-                {!demo && (
+                {!demo && !isStarterPetId(pet.pet_id) && (
                   <>
                     <span className="font-mono">{pet.pet_id}</span>
                     <span className="opacity-60"> · </span>
@@ -258,7 +259,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
               <span className="text-xs text-pet-ink-soft/70 select-none">
                 ✨ Preview pet
               </span>
-            ) : (
+            ) : pet.mint_tx_hash && pet.chain_id ? (
               <a
                 href={baseScanTxUrl(pet.mint_tx_hash, pet.chain_id)}
                 target="_blank"
@@ -268,7 +269,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
               >
                 ↗ BaseScan
               </a>
-            )}
+            ) : null}
           </footer>
         </div>
       </div>
