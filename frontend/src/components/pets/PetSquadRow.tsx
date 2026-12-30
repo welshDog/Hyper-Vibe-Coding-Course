@@ -12,7 +12,7 @@ import { PET_SLOTS } from '../../hooks/useOwnedCosmetics'
 import {
   RARITY_LABELS,
   SPECIES,
-  petArtUrl,
+  isStarterPetId, petArtUrl,
   type Rarity,
 } from '../../lib/species'
 import { STAGE_BY_KEY } from '../../lib/evolution'
@@ -127,8 +127,12 @@ export function PetSquadRow() {
                           {p.pet_name}
                         </p>
                         <p className="text-[11px] text-pet-ink-soft truncate">
-                          <span className="font-mono">{p.pet_id}</span>
-                          <span className="opacity-60"> · </span>
+                          {!isStarterPetId(p.pet_id) && (
+                            <>
+                              <span className="font-mono">{p.pet_id}</span>
+                              <span className="opacity-60"> · </span>
+                            </>
+                          )}
                           {species.displayName}
                         </p>
                       </div>
@@ -165,8 +169,12 @@ export function PetSquadRow() {
                         {p.pet_name}
                       </p>
                       <p className="text-[11px] text-pet-ink-soft truncate">
-                        <span className="font-mono">{p.pet_id}</span>
-                        <span className="opacity-60"> · </span>
+                        {!isStarterPetId(p.pet_id) && (
+                          <>
+                            <span className="font-mono">{p.pet_id}</span>
+                            <span className="opacity-60"> · </span>
+                          </>
+                        )}
                         {species.displayName}
                       </p>
                     </div>

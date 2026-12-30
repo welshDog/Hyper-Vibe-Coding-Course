@@ -1,6 +1,6 @@
 # Free starter pet: design
 
-Status: DRAFT, waiting for Lyndz's yes. Build it after the beginner test.
+Status: approved by Lyndz and built on 30 Dec 2026. The live database change needs its own yes.
 
 ## Why
 On 30 Dec 2026 the live database had 4 accounts. The 3 that are not Lyndz's own no pets, and

@@ -14,14 +14,16 @@ type Props = {
   selected:    SpeciesId | null
   onSelect:    (id: SpeciesId) => void
   disabled?:   boolean
+  /** Which species to offer. Everything by default. */
+  species?:    readonly SpeciesConfig[]
 }
 
-export function SpeciesPicker({ selected, onSelect, disabled = false }: Props) {
+export function SpeciesPicker({ selected, onSelect, disabled = false, species = SPECIES }: Props) {
   const { xp: userXp } = useHUD()
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      {SPECIES.map((s) => {
+      {species.map((s) => {
         const locked = !!s.unlockXp && userXp < s.unlockXp
         return (
           <SpeciesCard
@@ -118,7 +120,7 @@ function SpeciesCard({
       <div className="flex items-center gap-1.5 w-full">
         <span aria-hidden className="text-base">{species.emoji}</span>
         <span
-          className={`text-sm font-semibold truncate ${
+          className={`min-w-0 text-sm font-semibold leading-tight ${
             locked ? 'text-pet-ink-soft' : 'text-pet-ink'
           }`}
         >

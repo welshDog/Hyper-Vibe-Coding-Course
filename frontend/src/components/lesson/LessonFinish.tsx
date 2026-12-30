@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useCourseProgress } from '../../hooks/useCourseProgress';
 import LookAgain from './LookAgain';
+import { useMyPets } from '../../hooks/useMyPets';
 import { lessonAfter, lessonNumber, nextUnfinished } from '../../lib/lessonPath';
 
 export interface LessonReward {
@@ -26,6 +27,8 @@ const NEXT_CLASS =
 
 export default function LessonFinish({ moduleId, code, reward }: Props) {
   const { lessons, completions } = useCourseProgress();
+  const { pets, loading: petsLoading, error: petsError } = useMyPets();
+  const canHatch = !petsLoading && !petsError && pets.length === 0;
   const cardRef = useRef<HTMLDivElement | null>(null);
 
   // Bring the win to where the student is looking, for eyes and screen readers alike.
@@ -78,6 +81,15 @@ export default function LessonFinish({ moduleId, code, reward }: Props) {
           <p className="mb-3 text-lg font-semibold text-white">🏆 That's all {lessons?.length} lessons. You finished the course!</p>
           <Link to="/courses/complete" className={NEXT_CLASS}>
             Get your certificate →
+          </Link>
+        </div>
+      ) : null}
+
+      {canHatch ? (
+        <div className="mt-6 rounded-xl bg-white/5 border border-white/10 p-4">
+          <p className="font-semibold text-white">🥚 You've earned a free pet!</p>
+          <Link to="/pets" className="mt-1 inline-flex min-h-[44px] items-center text-purple-200 hover:text-white underline">
+            Hatch it now
           </Link>
         </div>
       ) : null}

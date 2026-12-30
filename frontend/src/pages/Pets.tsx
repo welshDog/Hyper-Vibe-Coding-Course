@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HVZCard, HVZButton, HVZTag } from '../components/ui/hvz'
 import { SpeciesPicker } from '../components/pets/SpeciesPicker'
+import { StarterPetPanel } from '../components/pets/StarterPetPanel'
 import { MintPetButton } from '../components/pets/MintPetButton'
 import { WalletStatusBadge } from '../components/WalletStatusBadge'
 import { PetCard, type Pet } from '../components/pets/PetCard'
@@ -88,6 +89,10 @@ export default function Pets() {
   // Which pet is spotlighted in the hero card. null = "auto" (fresh mint, else
   // highest-stage pet) — set explicitly when the user clicks the picker strip.
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null)
+
+  // Name of the free pet hatched on this visit, for the welcome line.
+  const [hatchedName, setHatchedName] = useState<string | null>(null)
+  const petsHeadingRef = useRef<HTMLHeadingElement | null>(null)
 
   const { tokens, streak } = useHUD()
 
@@ -210,6 +215,12 @@ export default function Pets() {
     void refetch()
   }
 
+  const handleHatched = (name: string) => {
+    setHatchedName(name)
+    petsHeadingRef.current?.focus()
+    void refreshPets()
+  }
+
   // Hero-pet selection: manual pick wins; else the just-minted pet once it's
   // synced; else highest evolution stage (tie-broken by most-recently-evolved,
   // then newest). Pure render-time derivation — no effect/setState needed.
@@ -327,7 +338,7 @@ export default function Pets() {
       {(pets.length > 0 || petsLoading || showEmptyState) && (
         <section aria-labelledby="my-pets" className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 id="my-pets" className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
+            <h2 id="my-pets" ref={petsHeadingRef} tabIndex={-1} className="focus:outline-none text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
               {petsLoading && pets.length === 0
                 ? 'Loading your pets…'
                 : pets.length === 0
@@ -340,6 +351,9 @@ export default function Pets() {
               </span>
             )}
           </div>
+          <p role="status" className={hatchedName ? 'text-base font-bold text-pet-ink' : 'sr-only'}>
+            {hatchedName && `🎉 ${hatchedName} hatched! Every lesson you finish helps it grow.`}
+          </p>
           {equipError && (
             <p
               role="status"
@@ -370,19 +384,7 @@ export default function Pets() {
               ))}
             </ul>
           ) : pets.length === 0 ? (
-            <HVZCard>
-              <div className="flex items-center gap-4">
-                <span className="text-3xl shrink-0" aria-hidden>🐣</span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-pet-ink">
-                    No pets yet — your first companion lands here.
-                  </p>
-                  <p className="text-xs text-pet-ink-soft mt-1">
-                    Pick a species below, name it, and mint. Your collection persists across reloads.
-                  </p>
-                </div>
-              </div>
-            </HVZCard>
+            <StarterPetPanel onHatched={handleHatched} />
           ) : (
             <div className="flex flex-col gap-4">
               {/* Pick which pet shows in the big card below. */}
@@ -422,7 +424,7 @@ export default function Pets() {
                   <PetCard
                     pet={heroPet}
                     size="hero"
-                    freshMint={heroPet.mint_tx_hash === justMintedTx}
+                    freshMint={hatchedName !== null || (justMintedTx !== null && heroPet.mint_tx_hash === justMintedTx)}
                     equipped={resolveEquipped(heroPet)}
                     onEvolved={() => { void refreshPets() }}
                   />
@@ -450,7 +452,7 @@ export default function Pets() {
         </section>
       )}
 
-      {/* Steps 1–3 — Mint flow (login-gated) */}
+      {/* Signed out */}
       {!userId ? (
         /* 🐾 Demo showcase — logged-out visitors meet an aspirational pet,
            with one clear primary action (Claim your pet). */
@@ -467,8 +469,8 @@ export default function Pets() {
                     This could be yours.
                   </p>
                   <p className="mt-1 text-sm text-pet-ink-soft leading-relaxed">
-                    Hatch your own pet, then evolve it through 6 stages with the XP you
-                    earn from lessons. Each new stage changes how it looks, right up to HyperFocus God.
+                    Finish your first lesson to hatch your own pet for free, then evolve it
+                    through 6 stages with the XP you earn. Each new stage changes how it looks, right up to HyperFocus God.
                   </p>
                 </div>
                 <Link
@@ -487,14 +489,7 @@ export default function Pets() {
             </HVZCard>
           </div>
         </section>
-      ) : showEmptyState && (
-        <section aria-labelledby="mint-panel" className="flex flex-col gap-3">
-          <h2 id="mint-panel" className="text-sm font-bold uppercase tracking-wider text-pet-wood-dark">
-            🎰 Mint Your First Pet
-          </h2>
-          {mintPanel}
-        </section>
-      )}
+      ) : null}
 
       {/* Section 4 — Evolution Path, educational. Only shown here when there's
           no hero spotlight above to already cover it (pets.length === 0) —
@@ -532,9 +527,8 @@ export default function Pets() {
             <XpFeed />
           </FoldSection>
         )}
-        {/* Minting moves in here once you own a pet (and while pets load, so
-            the page doesn't jump). */}
-        {userId && !showEmptyState && (
+        {/* The blockchain mint is an extra: everyone's first pet is free. */}
+        {userId && (
           <FoldSection title={pets.length > 0 ? 'Mint another pet' : 'Mint a pet'} hint="100 BROski$">
             {mintPanel}
           </FoldSection>

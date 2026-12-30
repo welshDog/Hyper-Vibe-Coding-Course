@@ -58,6 +58,12 @@ export const RARITY_LABELS: Record<Rarity, string> = {
   legendary: 'Legendary',
 }
 
+/** Free first pets: every species with no XP lock. claim_starter_pet() holds the same list. */
+export const STARTER_SPECIES = SPECIES.filter((s) => !s.unlockXp)
+
+/** Free pets have a made-up id, so there is nothing useful to show. */
+export const isStarterPetId = (petId: string) => petId.startsWith('starter_')
+
 export function isRealCid(cid: string): boolean {
   return !cid.startsWith('PLACEHOLDER_') && cid.length >= 10
 }
