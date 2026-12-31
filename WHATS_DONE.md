@@ -1,6 +1,41 @@
 # ✅ WHATS_DONE — Hyper-Vibe-Coding-Course
 
-> Last synced: 2026-08-18 by Claude (Cowork) ⚡
+> Last synced: 2026-12-31 by Claude Code ⚡
+
+## 2026-12-28 to 2026-12-31 — getting ready for real users (PRs #106-#138)
+
+**Lessons**
+- One part at a time, a proper finish, quiz scores, and a course certificate (#109-#112).
+- Broken steps and guessable quizzes fixed, a gentle lesson 2, worked examples for lessons 21-30, a Copy button on code boxes (#113-#115, #120, #121).
+- Lesson 1 starts with a "make it now" page builder (#131, moved to part 1 in #136).
+
+**Pets**
+- Evolving changes the picture, a much shorter page, a free first pet with no coins or wallet, and boosters that work (#127, #129, #130, #133).
+- Pet chat limit: 30 messages a day each, 500 a day across the site (#137, #138).
+
+**Safety and accounts**
+- Only the course can write XP and lesson completions. Students can only join free courses. Only admins can change courses and lessons (#117-#119).
+- Leaderboard hides test accounts, and signed-out visitors can no longer read the user tables (#136).
+- "Delete my account" button on Profile (#137, gaps closed in #138).
+
+**Payments (still Stripe TEST mode)**
+- Plan payments give coins once, and plans renew, end and upgrade correctly (#124-#126).
+- What people buy before they sign up is kept for them (#135).
+
+**Honest pages**
+- Home, Tokens, Pricing, Dashboard and Profile only say what is true. Unwritten courses say "Coming soon" (#116, #122, #123, #132, #134, #136).
+
+**Sign-up emails (settings only, no code)**
+- Domain verified at Resend, custom SMTP switched on in Supabase, sender `noreply@hypervibe.online`.
+- Supabase Site URL is now `https://hypervibe.online`, and `https://hypervibe.online/**` is an allowed redirect. The older Vercel addresses are still allowed.
+- DNS for the domain is managed at Vercel.
+- ⚠️ **Not tested yet:** no real sign-up has gone through the new sender.
+
+**Next**
+1. Test one real sign-up from start to finish.
+2. Replace the contact address on Privacy and Terms, and say that pet chat messages go to Claude (Anthropic).
+3. Watch one beginner use the course.
+4. Before taking real payments: rethink pricing, uptime and error alerts, sign-up bot protection, wallet package updates.
 
 ## 2026-08-18 — `/pets` portrait compositing polish: layer stack, band-budget fix, frame colour/bug fixes, icon match (PRs #95-#100)
 

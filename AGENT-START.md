@@ -12,7 +12,7 @@
 
 - **The neurodivergent-first AI coding education platform**
 - Stack: **Vite + React** (NOT Next.js — never generate Next.js / App Router code here)
-- Deployed on: **Vercel** → `hyper-vibe-coding-course.vercel.app`
+- Deployed on: **Vercel** → `hypervibe.online`
 - DB: **Supabase** (project: `tlavrxiaegbtyfmjfdcz`) — ⚠️ old `yhtmuibgdnxhbgboajhc` was DELETED + rebuilt 2026-07-18
 - Payments: **Stripe** + BROski$ token economy
 - Course mission: *"Stop apologising for your brain. Start building."*

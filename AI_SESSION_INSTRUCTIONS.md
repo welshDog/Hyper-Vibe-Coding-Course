@@ -146,7 +146,7 @@ Key rule from this session:
 |---|---|---|
 | **GitHub** (connector) | Version control + rewrites | Use connector — no copy-paste |
 | **Supabase** (connector) | Course DB — project: `yhtmuibgdnxhbgboajhc` | Use connector |
-| **Vercel** (connector) | Live platform: `hyper-vibe-coding-course.vercel.app` | Use connector |
+| **Vercel** (connector) | Live platform: `hypervibe.online` | Use connector |
 | **Discord** (connector) | Student comms + Catch Stragglers | Use connector |
 | **Google Drive** (connector) | Raw scripts + curriculum | Use connector |
 | **NotebookLM** | 53-source course brain | Manual: add latest handover + AGENT-START.md |
