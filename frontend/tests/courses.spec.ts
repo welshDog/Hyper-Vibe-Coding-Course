@@ -309,13 +309,15 @@ test.describe('/courses — Module List Page', () => {
       },
     ]);
 
-    const dashboardRow = page.getByRole('listitem').filter({ hasText: 'Old Course' });
-    await expect(dashboardRow.getByRole('link', { name: /continue/i })).toHaveAttribute('href', '/courses');
+    // The old course is gone from both pages. The next real lesson is there instead.
+    const course = page.getByTestId('my-course');
+    await expect(course.getByRole('link')).toHaveAttribute('href', `/courses/${modules[1].slug}`);
+    await expect(page.getByText('Old Course')).toHaveCount(0);
 
     await navigateClient(page, '/profile');
-    const profileRow = page.getByRole('listitem').filter({ hasText: 'Old Course' });
-    await profileRow.getByRole('link', { name: /continue/i }).click();
-    await expect(page).toHaveURL(/\/courses$/);
-    await expect(page.locator('[data-testid="module-card"]').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Badges' })).toBeVisible();
+    await expect(page.getByText('Old Course')).toHaveCount(0);
+    await course.getByRole('link').click();
+    await expect(page).toHaveURL(new RegExp(`/courses/${modules[1].slug}$`));
   });
 });

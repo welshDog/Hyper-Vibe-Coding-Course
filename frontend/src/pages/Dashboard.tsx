@@ -2,10 +2,10 @@ import { useAuthStore } from '../context/auth';
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useReferralLink } from '../hooks/useReferralLink';
-import type { Enrollment, Course } from '../types/database';
 import { Link } from 'react-router-dom';
-import { PlayCircle, Coins, Award, Copy, Check, Users } from 'lucide-react';
-import { buildModuleProgressSummary, type ModuleProgressSummary } from '../lib/profileProgress';
+import { Coins, Copy, Check, Users } from 'lucide-react';
+import MyCourseCard from '../components/lesson/MyCourseCard';
+import { useCourseProgress } from '../hooks/useCourseProgress';
 import {
   HVZButton,
   HVZCard,
@@ -13,15 +13,9 @@ import {
   HVZProgress,
 } from '../components/ui/hvz';
 
-type EnrolledCourse = Enrollment & {
-  courses?: Course | null;
-};
-
 export default function Dashboard() {
   const { user } = useAuthStore();
-  const [enrollments, setEnrollments] = useState<EnrolledCourse[]>([]);
-  const [moduleProgress, setModuleProgress] = useState<ModuleProgressSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const progress = useCourseProgress();
   const [referralCount, setReferralCount] = useState(0);
   const [xpTotal, setXpTotal] = useState<number | null>(null);
   const [xpLevel, setXpLevel] = useState<number | null>(null);
@@ -31,58 +25,17 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return;
 
-    async function fetchData() {
-      const [
-        { data: enrollData, error: enrollErr },
-        { count: refCount },
-        { data: modulesData, error: modulesErr },
-        { data: completionsData, error: completionsErr },
-      ] =
-        await Promise.all([
-          supabase.from('enrollments').select('*, courses (*)').eq('user_id', user!.id),
-          supabase
-            .from('referrals')
-            .select('*', { count: 'exact', head: true })
-            .eq('referrer_user_id', user!.id),
-          supabase.from('hv_modules').select('id').order('code', { ascending: true }),
-          supabase.from('module_completions').select('module_id').eq('user_id', user!.id),
-        ]);
-
-      if (enrollErr) {
-        console.error('Error fetching enrollments:', enrollErr);
-      } else {
-        setEnrollments(enrollData as EnrolledCourse[]);
-      }
-
-      if (modulesErr) {
-        console.error('Error fetching modules for dashboard progress:', modulesErr);
-        setModuleProgress(null);
-      } else if (completionsErr) {
-        console.error('Error fetching module completions for dashboard progress:', completionsErr);
-        setModuleProgress(null);
-      } else {
-        const totalModules = Array.isArray(modulesData) ? modulesData.length : 0;
-        const completedModules = Array.isArray(completionsData)
-          ? new Set(
-              completionsData
-                .map((row) => row.module_id)
-                .filter((value): value is string => typeof value === 'string'),
-            ).size
-          : 0;
-
-        setModuleProgress(
-          buildModuleProgressSummary({
-            completedModules,
-            totalModules,
-          }),
-        );
-      }
-
-      setReferralCount(refCount ?? 0);
-      setLoading(false);
-    }
-
-    fetchData();
+    let cancelled = false;
+    supabase
+      .from('referrals')
+      .select('*', { count: 'exact', head: true })
+      .eq('referrer_user_id', user.id)
+      .then(({ count }) => {
+        if (!cancelled) setReferralCount(count ?? 0);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   useEffect(() => {
@@ -123,7 +76,6 @@ export default function Dashboard() {
   const safeTotal = Math.max(0, xpTotal ?? 0);
   const currentFloor = levelThresholds[safeLevel - 1] ?? 0;
   const nextFloor = safeLevel < 8 ? levelThresholds[safeLevel] ?? 4000 : null;
-  const hasHvModuleProgress = (moduleProgress?.completedModules ?? 0) > 0;
 
   if (!user) {
     return (
@@ -171,6 +123,17 @@ export default function Dashboard() {
             </span>
           </h1>
         </div>
+
+        {/* The next lesson comes first: it is what the page is for. */}
+        <section>
+          <h2
+            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
+            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+          >
+            My learning
+          </h2>
+          <MyCourseCard {...progress} />
+        </section>
 
         {/* XP card */}
         {typeof xpTotal === 'number' && typeof xpLevel === 'number' ? (
@@ -313,175 +276,6 @@ export default function Dashboard() {
             </div>
           </HVZCard>
         )}
-
-        {/* My learning */}
-        <section>
-          <div className="mb-4">
-            <h2
-              className="font-display font-bold text-hfz-h3 text-hfz-text-primary"
-              style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-            >
-              My learning
-            </h2>
-            <p className="text-sm text-hfz-text-secondary mt-1">
-              Continue where you left off.
-            </p>
-          </div>
-
-          {loading ? (
-            <div className="flex flex-col gap-3">
-              {[...Array(2)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-20 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse"
-                />
-              ))}
-            </div>
-          ) : enrollments.length === 0 && !hasHvModuleProgress ? (
-            <HVZCard padding={32}>
-              <div className="text-center">
-                <p className="text-base text-hfz-text-secondary mb-4">
-                  Your quests will show up here — go pick a course! 🎯
-                </p>
-                <Link to="/courses" className="no-underline">
-                  <HVZButton variant="primary" size="md">
-                    Browse courses →
-                  </HVZButton>
-                </Link>
-              </div>
-            </HVZCard>
-          ) : enrollments.length === 0 && moduleProgress ? (
-            <HVZCard padding={16}>
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                <div className="flex items-center gap-4 min-w-0 flex-1">
-                  <div
-                    className="h-16 w-16 rounded-hfz-md overflow-hidden flex-shrink-0 flex items-center justify-center text-2xl"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, rgba(123,47,190,0.25), rgba(0,212,255,0.18))',
-                      border: '1px solid rgba(168,85,247,0.3)',
-                    }}
-                  >
-                    ⚡
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3
-                      className="font-display font-bold text-base text-hfz-text-primary truncate m-0"
-                      style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-                    >
-                      Vibe Code The Hyper Way
-                    </h3>
-                    <p className="text-sm text-hfz-text-secondary mt-1 mb-2">
-                      {moduleProgress.summaryLabel}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 sm:w-32">
-                        <HVZProgress
-                          value={moduleProgress.completionPercent}
-                          max={100}
-                          gradient="xp"
-                          height={6}
-                        />
-                      </div>
-                      <span className="text-xs text-hfz-text-secondary font-mono">
-                        {moduleProgress.completionPercent}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <Link to="/courses" className="no-underline">
-                  <HVZButton variant="primary" size="sm">
-                    <PlayCircle className="h-4 w-4" />
-                    Continue
-                  </HVZButton>
-                </Link>
-              </div>
-            </HVZCard>
-          ) : (
-            <ul className="list-none p-0 m-0 flex flex-col gap-3">
-              {enrollments.map((enrollment) => {
-                const course = enrollment.courses ?? null;
-                const courseTitle = course?.title ?? 'Course';
-                const courseThumbnailUrl = course?.thumbnail_url;
-                const isComplete = enrollment.progress_percentage >= 100;
-
-                return (
-                  <li key={enrollment.id}>
-                    <HVZCard padding={16} glow={isComplete ? 'mint' : false}>
-                      <div className="flex items-center justify-between gap-4 flex-wrap">
-                        <div className="flex items-center gap-4 min-w-0 flex-1">
-                          <div
-                            className="h-16 w-16 rounded-hfz-md overflow-hidden flex-shrink-0"
-                            style={{
-                              background:
-                                'linear-gradient(135deg, rgba(123,47,190,0.25), rgba(0,212,255,0.18))',
-                              border: '1px solid rgba(168,85,247,0.3)',
-                            }}
-                          >
-                            {courseThumbnailUrl ? (
-                              <img
-                                src={courseThumbnailUrl}
-                                alt={courseTitle}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-full w-full flex items-center justify-center text-2xl">
-                                🎓
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <h3
-                              className="font-display font-bold text-base text-hfz-text-primary truncate m-0"
-                              style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-                            >
-                              {courseTitle}
-                            </h3>
-                            <div className="mt-2 flex items-center gap-2">
-                              <div className="w-24 sm:w-32">
-                                <HVZProgress
-                                  value={enrollment.progress_percentage}
-                                  max={100}
-                                  gradient={isComplete ? 'mint' : 'xp'}
-                                  height={6}
-                                />
-                              </div>
-                              <span className="text-xs text-hfz-text-secondary font-mono">
-                                {Math.round(enrollment.progress_percentage)}%
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {isComplete && (
-                            <Link
-                              to={`/certificate/${enrollment.course_id}`}
-                              className="no-underline"
-                            >
-                              <HVZButton variant="gold" size="sm">
-                                <Award className="h-4 w-4" />
-                                Certificate
-                              </HVZButton>
-                            </Link>
-                          )}
-                          <Link
-                            to="/courses"
-                            className="no-underline"
-                          >
-                            <HVZButton variant={isComplete ? 'ghost' : 'primary'} size="sm">
-                              <PlayCircle className="h-4 w-4" />
-                              {isComplete ? 'Review' : 'Continue'}
-                            </HVZButton>
-                          </Link>
-                        </div>
-                      </div>
-                    </HVZCard>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
       </div>
     </div>
   );
