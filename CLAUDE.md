@@ -78,7 +78,7 @@
 ## 3. 🗂️ Repo Map
 
 - **Repo:** https://github.com/welshDog/Hyper-Vibe-Coding-Course
-- **Live:** https://hyper-vibe-coding-course.vercel.app
+- **Live:** https://hypervibe.online
 - **Stack:** Vite + React + TypeScript · Supabase (`tlavrxiaegbtyfmjfdcz`) · Stripe · Vercel
   - ⚠️ Old project `yhtmuibgdnxhbgboajhc` was **DELETED + rebuilt** on `tlavrxiaegbtyfmjfdcz` (2026-07-18). Confirm the ref in the dashboard before any migration.
 
