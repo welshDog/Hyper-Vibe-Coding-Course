@@ -3,6 +3,7 @@ import { useAuthStore } from '../context/auth';
 import { supabase } from '../lib/supabase';
 import { createCheckoutSession } from '../lib/payments';
 import { useReferralLink } from '../hooks/useReferralLink';
+import { useCourseProgress } from '../hooks/useCourseProgress';
 import type { TokenTransaction } from '../types/database';
 import { HVZButton, HVZCard, HVZTag, type TagColor } from '../components/ui/hvz';
 
@@ -97,6 +98,8 @@ const SPEND_WAYS = [
   { emoji: '🐾', item: 'Mint another pet (needs a crypto wallet)', cost: '100' },
 ];
 
+const FIRST_ROWS = 10;
+
 function reasonLabel(reason: string): string {
   const map: Record<string, string> = {
     lesson_complete: '📚 Lesson complete',
@@ -113,7 +116,8 @@ function reasonLabel(reason: string): string {
     spend_review: '🎤 Project review',
     spend_avatar: '🎨 Custom avatar',
   };
-  return map[reason] ?? reason;
+  // Stripe's own price code means nothing to a buyer.
+  return map[reason] ?? reason.replace(/ — Stripe price \S+$/, '');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -122,6 +126,8 @@ export default function TokensPage() {
   const { user } = useAuthStore();
   const [transactions, setTransactions] = useState<TokenTransaction[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
+  const [showAll, setShowAll] = useState(false);
+  const { loading: loadingLessons, lessons, completions } = useCourseProgress();
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
   const [packError, setPackError] = useState<string | null>(null);
 
@@ -132,8 +138,7 @@ export default function TokensPage() {
         .from('token_transactions')
         .select('*')
         .eq('user_id', user!.id)
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .order('created_at', { ascending: false });
       if (!error) setTransactions(data ?? []);
       setLoadingTx(false);
     }
@@ -141,6 +146,19 @@ export default function TokensPage() {
   }, [user]);
 
   const balance = user?.broski_tokens ?? 0;
+
+  // Lesson coins are saved with the finished lesson, not as a transaction, so join the two.
+  const history = [
+    ...transactions.map((tx) => ({ id: tx.id, label: reasonLabel(tx.reason), amount: tx.amount, at: tx.created_at })),
+    ...(completions ?? [])
+      .filter((c) => c.coins_awarded)
+      .map((c) => ({
+        id: c.module_id,
+        label: `📚 ${lessons?.find((l) => l.id === c.module_id)?.title ?? 'Lesson finished'}`,
+        amount: c.coins_awarded ?? 0,
+        at: c.completed_at,
+      })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   async function handleBuyPack(packId: string) {
     if (!user || buyingPackId) return;
@@ -308,7 +326,7 @@ export default function TokensPage() {
           >
             Transaction history
           </h2>
-          {loadingTx ? (
+          {loadingTx || loadingLessons ? (
             <div className="flex flex-col gap-2">
               {[...Array(4)].map((_, i) => (
                 <div
@@ -317,7 +335,7 @@ export default function TokensPage() {
                 />
               ))}
             </div>
-          ) : transactions.length === 0 ? (
+          ) : history.length === 0 ? (
             <HVZCard padding={32}>
               <div className="text-center">
                 <p className="text-4xl mb-3" aria-hidden>🪙</p>
@@ -325,7 +343,7 @@ export default function TokensPage() {
                   No transactions yet
                 </p>
                 <p className="text-sm text-hfz-text-secondary mt-1">
-                  Things you buy and rewards from friends show up here. Lesson coins go straight to your balance, so they aren't listed.
+                  Finish a lesson and your first coins will show up here.
                 </p>
               </div>
             </HVZCard>
@@ -346,9 +364,9 @@ export default function TokensPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hfz-border-violet">
-                  {transactions.map((tx) => (
+                  {(showAll ? history : history.slice(0, FIRST_ROWS)).map((tx) => (
                     <tr key={tx.id} className="hover:bg-hfz-violet/5 transition-colors">
-                      <td className="px-4 py-3 text-hfz-text-primary">{reasonLabel(tx.reason)}</td>
+                      <td className="px-4 py-3 text-hfz-text-primary">{tx.label}</td>
                       <td
                         className={`px-4 py-3 text-right font-bold tabular-nums font-mono ${
                           tx.amount > 0 ? 'text-hfz-mint' : 'text-hfz-danger'
@@ -358,7 +376,7 @@ export default function TokensPage() {
                         {tx.amount.toLocaleString()}
                       </td>
                       <td className="px-4 py-3 text-right text-hfz-text-secondary hidden sm:table-cell font-mono text-xs">
-                        {new Date(tx.created_at).toLocaleDateString('en-GB', {
+                        {new Date(tx.at).toLocaleDateString('en-GB', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -368,6 +386,15 @@ export default function TokensPage() {
                   ))}
                 </tbody>
               </table>
+              {!showAll && history.length > FIRST_ROWS && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="w-full border-t border-hfz-border-violet px-4 py-3 text-sm font-semibold text-hfz-cyan hover:bg-hfz-violet/5"
+                >
+                  Show all {history.length}
+                </button>
+              )}
             </HVZCard>
           )}
         </section>

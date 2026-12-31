@@ -132,3 +132,13 @@ test('the real lesson 1 text starts with the box, before anything to install', a
   await expect(code).toHaveValue(STARTER)
   await expect(made.getByRole('heading')).toHaveText('Hello, I made this!')
 })
+
+test('the real lesson 1 opens with the box, with nothing to click first', async ({ page }) => {
+  const sql = readFileSync(new URL('../../supabase/migrations/20261231030000_lesson_1_make_first.sql', import.meta.url), 'utf8')
+  const { made } = await openLesson(page, sql.split('$hv$')[1])
+  await expect(made.getByRole('heading')).toHaveText('Hello, I made this!')
+  // Same part of the lesson as its title, so nobody had to press Next.
+  await expect(page.getByText("Let's make a web page first.")).toBeVisible()
+  await expect(page.getByText('Module: M1')).toBeVisible()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lesson1.png`, fullPage: true })
+})
