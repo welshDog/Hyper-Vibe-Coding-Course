@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase'
 import { driftedStat, deriveCareMood, type CareMood } from '../../lib/evolution'
 import { useCareInventory, type CareItem } from '../../hooks/useCareInventory'
 import type { Pet } from './PetCard'
+import { isPartying } from '../../lib/boosters'
 
 type Action = 'feed' | 'care' | 'play'
 
@@ -40,6 +41,8 @@ type CareRpcResult = {
   new_value?:   number
   xp_awarded?:  number
   care_bonus?:  boolean
+  /** Part of xp_awarded. Bigger than 10 while a booster runs. */
+  bonus_xp?:    number
   error?:       string
 }
 
@@ -77,7 +80,8 @@ export function PetCareSection({ pet, onActionComplete }: Props) {
     play: driftedStat(pet.happiness, pet.happiness_updated_at),
   }
   const statLabel: Record<Action, string> = { feed: 'Hunger', care: 'Cleanliness', play: 'Happiness' }
-  const mood = deriveCareMood(statValue.feed, statValue.care, statValue.play, pet.last_play_at)
+  // Party mode holds the mood at Hype, whatever the bars say.
+  const mood = isPartying(pet) ? 'hype' : deriveCareMood(statValue.feed, statValue.care, statValue.play, pet.last_play_at)
 
   const handleUse = async (action: Action, item: CareItem) => {
     setBusy(true)
@@ -97,10 +101,11 @@ export function PetCareSection({ pet, onActionComplete }: Props) {
       // delta below the item's nominal effectValue.
       const delta = typeof result.new_value === 'number' ? result.new_value - beforeValue : item.effectValue
       const totalXp = result.xp_awarded ?? 0
-      const baseXp = result.care_bonus ? totalXp - CARE_BONUS_XP : totalXp
+      const bonusXp = result.care_bonus ? result.bonus_xp ?? CARE_BONUS_XP : 0
+      const baseXp = totalXp - bonusXp
       setToast({
         text: `${pet.pet_name} loved that ${ACTION_NOUN[action]}! +${delta} ${statLabel[action]} · +${baseXp} XP`,
-        bonus: result.care_bonus ? `Daily care complete! +${CARE_BONUS_XP} bonus XP 🎉` : undefined,
+        bonus: result.care_bonus ? `Daily care complete! +${bonusXp} bonus XP 🎉` : undefined,
       })
       await refetch()
       onActionComplete()

@@ -25,6 +25,7 @@ import {
   type EquippedCosmetics,
 } from './PetPortrait'
 import { EvolveButton } from './EvolveButton'
+import { isPartying } from '../../lib/boosters'
 
 // Re-exported for back-compat — these types now live in PetPortrait.
 export type { PetCosmeticSlot, EquippedCosmetics }
@@ -58,6 +59,12 @@ export type Pet = {
   created_at:      string
   /** Equipped cosmetics by slot → shop_item uuid. Written via the equip RPC. */
   cosmetics?:      Partial<Record<PetCosmeticSlot, string>>
+  /** When each timed booster runs out. Set by use_pet_booster(). */
+  xp_boost_until?:   string | null
+  care_boost_until?: string | null
+  party_until?:      string | null
+  /** Has had a Quantum Shard: glows for good. */
+  is_quantum?:       boolean
 }
 
 type Props = {
@@ -115,6 +122,7 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
             alt={species.displayName}
             size="sm"
             rarity={pet.rarity}
+            quantum={pet.is_quantum}
             equipped={equipped}
           />
           <div className="flex-1 min-w-0">
@@ -211,6 +219,8 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
           alt={species.displayName}
           size={portraitSize}
           rarity={pet.rarity}
+          quantum={pet.is_quantum}
+          party={isPartying(pet)}
           equipped={equipped}
           className={isEvolving ? 'motion-safe:animate-border-pulse' : undefined}
           cornerFallback={
@@ -240,7 +250,10 @@ export function PetCard({ pet, xpOverride, size = 'full', onClick, selected = fa
                 {species.displayName}
               </p>
             </div>
-            <HVZTag variant="chunky" color={RARITY_COLOR[pet.rarity]}>{RARITY_LABELS[pet.rarity]}</HVZTag>
+            <div className="flex flex-wrap justify-center gap-2">
+              <HVZTag variant="chunky" color={RARITY_COLOR[pet.rarity]}>{RARITY_LABELS[pet.rarity]}</HVZTag>
+              {pet.is_quantum && <HVZTag variant="chunky" color="pink">🔷 Quantum</HVZTag>}
+            </div>
           </header>
 
           <div className={isHero ? 'max-w-sm mx-auto mt-5' : 'mt-3'}>

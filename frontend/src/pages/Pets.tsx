@@ -28,6 +28,7 @@ import { EvolutionTimeline } from '../components/pets/EvolutionTimeline'
 import { PetSquadRow } from '../components/pets/PetSquadRow'
 import { PetCosmeticsPanel } from '../components/pets/PetCosmeticsPanel'
 import { PetStatusCard } from '../components/pets/PetStatusCard'
+import { PetBoosters } from '../components/pets/PetBoosters'
 import { PetCareSection } from '../components/pets/PetCareSection'
 import { PETS_CHANGED_EVENT, useMyPets } from '../hooks/useMyPets'
 import { useOwnedCosmetics, PET_SLOTS } from '../hooks/useOwnedCosmetics'
@@ -446,6 +447,7 @@ export default function Pets() {
                 </div>
               </div>
 
+              <PetBoosters key={heroPet.id} pet={heroPet} onUsed={() => { void refreshPets() }} />
               <PetCareSection pet={heroPet} onActionComplete={() => { void refetch() }} />
             </div>
           )}
