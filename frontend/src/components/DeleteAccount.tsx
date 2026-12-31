@@ -4,7 +4,7 @@ import { Input } from './ui/Input';
 import { HVZButton, HVZCard } from './ui/hvz';
 
 const PROBLEMS: Record<string, string> = {
-  monthly_plan: 'You have a monthly plan, so nothing was deleted. Message us on Discord and we will stop the payments first.',
+  monthly_plan: 'You paid for a monthly plan recently, so nothing was deleted. Message us on Discord and we will make sure the payments have stopped first.',
   admin: "Admin accounts can't be deleted here. Nothing was deleted.",
 };
 
