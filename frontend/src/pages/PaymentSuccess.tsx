@@ -140,16 +140,20 @@ export default function PaymentSuccess() {
               className="font-display font-bold text-2xl text-hfz-text-primary mb-3"
               style={{ background: 'none', WebkitTextFillColor: 'unset' }}
             >
-              Almost there!
+              One more step
             </h2>
             <p className="text-base text-hfz-text-secondary leading-relaxed mb-6">
-              Log in to access your new course.
+              Make your free account with the <strong className="text-hfz-text-primary">same email you paid with</strong>.
+              Everything you bought will be waiting inside.
             </p>
-            <Link to="/login" className="block no-underline">
+            <Link to="/register" className="block no-underline">
               <HVZButton variant="primary" size="md" fullWidth>
-                Log in to continue →
+                Create my account →
               </HVZButton>
             </Link>
+            <p className="mt-5 mb-0 text-base text-hfz-text-secondary">
+              Already have one? <Link to="/login" className="text-hfz-cyan underline">Log in</Link>
+            </p>
           </div>
         </HVZCard>
       </Shell>

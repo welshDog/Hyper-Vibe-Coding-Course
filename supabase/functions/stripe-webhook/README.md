@@ -77,6 +77,15 @@ renewals pay no coins, and cancelled or disputed plans never end.
 | `charge.refunded` | Refund issued → ends the plan and revokes the buyer's active enrollments |
 | `charge.dispute.created` | Chargeback opened → ends the plan and revokes the buyer's active enrollments |
 
+## Paying before signing up
+
+If no account has the buyer's email, the purchase waits in `pending_purchases`.
+Signing up with that email hands over the plan, coins and courses. A refund
+cancels a waiting purchase. If they sign up with a different email, it stays
+waiting and needs sorting out by hand.
+
+Apply `20261231010000_pay_before_signup.sql` before deploying this version.
+
 ## Register the Webhook in Stripe
 
 1. Go to [Stripe Dashboard → Webhooks](https://dashboard.stripe.com/webhooks)

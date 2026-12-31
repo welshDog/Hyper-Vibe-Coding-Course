@@ -56,6 +56,7 @@ function fakeDb() {
     enrollments: [],
     token_transactions: [],
     payments: [],
+    pending_purchases: [],
   };
   const add = (table, row) => {
     const clash =
@@ -69,8 +70,10 @@ function fakeDb() {
     tables[table].push({ id: `row-${tables[table].length + 1}`, ...row });
     return null;
   };
+  const claims = [];
   return {
     tables,
+    claims,
     from(table) {
       let filters = [];
       let change = null;
@@ -82,6 +85,10 @@ function fakeDb() {
         order: () => ((newestFirst = true), query), // rows are added oldest first
         update: (values) => ((change = values), query),
         insert: async (row) => ({ error: add(table, row) }),
+        upsert: async (row, { onConflict }) => {
+          if (!tables[table].some((r) => r[onConflict] === row[onConflict])) add(table, { status: 'waiting', ...row });
+          return { error: null };
+        },
         single: async () => (rows()[0] ? { data: { ...rows()[0] }, error: null } : { data: null, error: { message: 'no rows' } }),
         maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
         then(resolve) {
@@ -92,6 +99,10 @@ function fakeDb() {
       return query;
     },
     async rpc(name, p) {
+      if (name === 'claim_pending_purchases') {
+        claims.push(p.p_email); // the real one is checked in supabase/tests/pay_before_signup.sql
+        return { data: 0, error: null };
+      }
       assert.equal(name, 'award_tokens');
       const error = add('token_transactions', {
         user_id: p.p_user_id,
@@ -300,4 +311,67 @@ test('buying a smaller plan keeps the bigger one, and a bigger one upgrades', as
   await buyOnce(STARTER);
   assert.deepEqual(plan(), ['builder', 'active']);
   assert.equal(buyer().broski_tokens, 1000);
+});
+
+// Paid before signing up: no account for this email yet.
+const paysFirst = (id, price, email = 'New.Student@Example.com') => {
+  boughtPrice = price;
+  return send(`evt_${id}`, 'checkout.session.completed', {
+    id: `cs_${id}`, mode: 'payment', customer_details: { email }, payment_intent: `pi_${id}`,
+  });
+};
+const held = () => fake.db.tables.pending_purchases;
+const quiet = (t) => t.mock.method(console, 'error', () => {});
+
+test('paying before signing up keeps the purchase, once, with a lowercase email', async (t) => {
+  quiet(t);
+  await paysFirst('new', BUILDER_ONCE);
+  await paysFirst('new', BUILDER_ONCE);
+  assert.equal(held().length, 1);
+  const { email, payment_ref, price_id, tier, tokens, course_ids, status } = held()[0];
+  assert.deepEqual(
+    { email, payment_ref, price_id, tier, tokens, course_ids, status },
+    { email: 'new.student@example.com', payment_ref: 'pi_new', price_id: BUILDER_ONCE, tier: 'builder', tokens: 800, course_ids: ['c1'], status: 'waiting' },
+  );
+  assert.equal(fake.db.claims[0], 'new.student@example.com');
+  assert.equal(buyer().broski_tokens, 0);
+});
+
+test('a buyer with an account is never held, even if Stripe has capitals in the email', async () => {
+  await paysFirst('caps', STARTER, 'Buyer@Example.com');
+  assert.equal(held().length, 0);
+  assert.equal(buyer().broski_tokens, 100);
+});
+
+test('a refund before signing up cancels the held purchase, and a repeat cannot bring it back', async (t) => {
+  quiet(t);
+  await paysFirst('back', STARTER);
+  await send('evt_r', 'charge.refunded', { id: 'ch_2', billing_details: { email: 'New.Student@example.com' } });
+  await paysFirst('back', STARTER);
+  assert.deepEqual(held().map((h) => h.status), ['refunded']);
+});
+
+test('cancelling monthly before signing up keeps the coins but not the plan', async (t) => {
+  quiet(t);
+  fake.db.tables.users[0].email = 'someone.else@example.com'; // so buyer@example.com has no account
+  await buyMonthly();
+  await cancelMonthly();
+  assert.deepEqual([held()[0].tier, held()[0].tokens, held()[0].status], [null, 800, 'waiting']);
+});
+
+test('one course bought before signing up is held too', async (t) => {
+  quiet(t);
+  boughtPrice = 'price_not_a_plan';
+  await send('evt_course', 'checkout.session.completed', {
+    id: 'cs_c', mode: 'payment', customer_details: { email: 'new@example.com' }, payment_intent: 'pi_c', client_reference_id: 'c1',
+  });
+  assert.deepEqual([held()[0].course_ids, held()[0].tier], [['c1'], undefined]);
+});
+
+test('if holding it fails, Stripe is told to try again', async (t) => {
+  quiet(t);
+  const from = fake.db.from;
+  fake.db.from = (table) =>
+    table === 'pending_purchases' ? { upsert: async () => ({ error: { message: 'down' } }) } : from(table);
+  await assert.rejects(paysFirst('down', STARTER), /Failed to hold a purchase/);
 });
