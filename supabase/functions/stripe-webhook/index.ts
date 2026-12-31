@@ -218,7 +218,7 @@ serve(async (req: Request) => {
         status: 'unmatched',
       })
       if (customerEmail && courseId) {
-        await enrollVerifiedBuyer(supabase, customerEmail, courseId);
+        await enrollVerifiedBuyer(supabase, customerEmail, courseId, event.id, paymentRef);
       }
     }
   }
@@ -271,7 +271,11 @@ serve(async (req: Request) => {
       const customerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
       const customer = await stripe.customers.retrieve(customerId);
       const customerEmail = 'email' in customer ? customer.email : null;
-      if (customerEmail) await endMonthlyPlan(supabase, stripe, customerEmail);
+      if (customerEmail) {
+        // Not signed up yet: they keep the coins they paid for, but not the plan.
+        await updateHeld(supabase, customerEmail, { tier: null }, priceId);
+        await endMonthlyPlan(supabase, stripe, customerEmail);
+      }
       else console.error('❌ Subscription ended: no email on customer', { customerId, eventId: event.id });
     }
   }
@@ -282,6 +286,7 @@ serve(async (req: Request) => {
     const customerEmail = charge.billing_details?.email ?? charge.receipt_email;
 
     if (customerEmail) {
+      await updateHeld(supabase, customerEmail, { status: 'refunded' });
       await revokeAccess(supabase, customerEmail, event.type, event.id);
     } else {
       console.error('❌ Refund/dispute: no email on charge', { chargeId: charge.id, eventId: event.id });
@@ -312,7 +317,7 @@ async function awardTokensAndUnlock(
   const { data: profile, error: profileError } = await supabase
     .from('users')
     .select('id, subscription_tier, subscription_status')
-    .eq('email', email)
+    .eq('email', email.toLowerCase())
     .single();
 
   if (profileError || !profile) {
@@ -324,6 +329,15 @@ async function awardTokensAndUnlock(
       currency: 'gbp',
       status: 'unmatched',
     })
+    await holdForSignup(supabase, {
+      email,
+      payment_ref: paymentRef,
+      price_id: priceId,
+      tier: config.tier,
+      tokens: config.tokens,
+      course_ids: await resolveCourseIds(supabase, courseId),
+      event_id: eventId,
+    });
     return;
   }
 
@@ -372,7 +386,7 @@ async function endMonthlyPlan(
   const { data: profile, error } = await supabase
     .from('users')
     .select('id')
-    .eq('email', email)
+    .eq('email', email.toLowerCase())
     .single();
 
   if (error || !profile) {
@@ -429,7 +443,7 @@ async function revokeAccess(
   const { data: profile, error } = await supabase
     .from('users')
     .select('id')
-    .eq('email', email)
+    .eq('email', email.toLowerCase())
     .single();
 
   if (error || !profile) {
@@ -513,20 +527,65 @@ async function enrollUser(
 async function enrollVerifiedBuyer(
   supabase: ReturnType<typeof createClient>,
   email: string,
-  courseId: string
+  courseId: string,
+  eventId: string,
+  paymentRef: string
 ) {
   const { data: profile, error } = await supabase
     .from('users')
     .select('id')
-    .eq('email', email)
+    .eq('email', email.toLowerCase())
     .single();
 
   if (error || !profile) {
     console.error('❌ User not found for email:', email);
+    await holdForSignup(supabase, { email, payment_ref: paymentRef, course_ids: [courseId], event_id: eventId });
     return;
   }
 
   await enrollUser(supabase, profile.id, courseId, true);
+}
+
+// =============================================================
+// PAID BEFORE SIGNING UP: keep the purchase until the account exists
+// =============================================================
+async function holdForSignup(
+  supabase: ReturnType<typeof createClient>,
+  purchase: {
+    email: string
+    payment_ref: string
+    price_id?: string
+    tier?: string
+    tokens?: number
+    course_ids: string[]
+    event_id: string
+  }
+) {
+  const email = purchase.email.toLowerCase();
+  // A repeat message about the same payment changes nothing, even after a refund.
+  const { error } = await supabase
+    .from('pending_purchases')
+    .upsert({ ...purchase, email }, { onConflict: 'payment_ref', ignoreDuplicates: true });
+  // Throwing gives Stripe a 500, so it sends the message again later.
+  if (error) throw new Error(`Failed to hold a purchase: ${error.message}`);
+
+  // The account may have been made while this ran.
+  const { error: claimError } = await supabase.rpc('claim_pending_purchases', { p_email: email });
+  if (claimError) throw new Error(`Failed to hand over a held purchase: ${claimError.message}`);
+  console.log(`⏳ Purchase held until sign-up | Event: ${purchase.event_id}`);
+}
+
+/** Change purchases still waiting for this email to sign up. */
+async function updateHeld(
+  supabase: ReturnType<typeof createClient>,
+  email: string,
+  changes: { status: 'refunded' } | { tier: null },
+  priceId?: string
+) {
+  let query = supabase.from('pending_purchases').update(changes).eq('email', email.toLowerCase()).eq('status', 'waiting');
+  if (priceId) query = query.eq('price_id', priceId);
+  const { error } = await query;
+  if (error) throw new Error(`Failed to update a held purchase: ${error.message}`);
 }
 
 async function logUnmatchedPayment(
