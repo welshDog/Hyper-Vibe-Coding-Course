@@ -32,6 +32,9 @@ type PetMood = "idle" | "learning" | "hyperfocus" | "evolving";
 const MAX_MESSAGE_LEN = 500;
 const MAX_HISTORY_TURNS = 8;
 const MAX_TOKENS = 160;
+const MAX_MODULE_LEN = 120;
+const DAILY_LIMIT_LINE =
+  "I've used up all my chat for today! 🐾 I'll be back tomorrow. Your lesson is still here, and people in our Discord can help too.";
 
 function isSpeciesId(v: unknown): v is SpeciesId {
   return typeof v === "string" && v in PET_PERSONALITIES;
@@ -76,6 +79,11 @@ Deno.serve(async (req: Request) => {
     return json({ error: `message exceeds ${MAX_MESSAGE_LEN} chars` }, 400, corsHeaders);
   }
 
+  // ── Daily limit, counted in the database. If the count fails, nothing is spent. ──
+  const { data: allowed, error: limitErr } = await supabase.rpc("use_pet_chat");
+  if (limitErr) console.error("[pet-mentor-chat] could not count the message:", limitErr.message);
+  else if (!allowed) return json({ response: DAILY_LIMIT_LINE, mood_update: "idle" }, 200, corsHeaders);
+
   const petId = typeof body.pet_id === "string" ? body.pet_id : null;
 
   // ── Resolve species + xp + module (body fast-path, DB fallback) ─────────────
@@ -104,7 +112,7 @@ Deno.serve(async (req: Request) => {
   if (Number.isNaN(xp)) xp = 0;
 
   const moduleLabel = typeof body.module === "string" && body.module.trim()
-    ? body.module.trim()
+    ? body.module.trim().slice(0, MAX_MODULE_LEN)
     : "your current lesson";
 
   const history: ChatTurn[] = Array.isArray(body.history)
@@ -116,6 +124,7 @@ Deno.serve(async (req: Request) => {
             typeof (t as ChatTurn).content === "string",
         )
         .slice(-MAX_HISTORY_TURNS)
+        .map((t) => ({ role: t.role, content: t.content.slice(0, MAX_MESSAGE_LEN) }))
     : [];
 
   const systemPrompt = buildSystemPrompt(species, xp, moduleLabel);
@@ -123,6 +132,7 @@ Deno.serve(async (req: Request) => {
   // ── Call the LLM (graceful scripted fallback on any miss) ───────────────────
   let response: string;
   try {
+    if (limitErr) throw new Error("message not counted");
     response = await callLLM(systemPrompt, history, message);
   } catch (e) {
     console.error("[pet-mentor-chat] LLM call failed:", e);

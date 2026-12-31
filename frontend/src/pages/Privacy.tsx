@@ -69,7 +69,8 @@ export default function Privacy() {
           <ul className="space-y-2 text-hfz-text-primary leading-relaxed">
             <li>👁️ <strong>See</strong> what data we hold about you</li>
             <li>✏️ <strong>Update</strong> your info anytime from your profile</li>
-            <li>🗑️ <strong>Delete</strong> your account and all data — just email us</li>
+            <li>🗑️ <strong>Delete</strong> your account and its data yourself, at the bottom of your profile</li>
+            <li>🔒 Locked backup copies are cleared within about 3 months. Stripe keeps its own record of any payments</li>
             <li>📤 <strong>Export</strong> your data on request</li>
           </ul>
         </div>
