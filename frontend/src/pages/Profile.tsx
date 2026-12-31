@@ -4,38 +4,18 @@ import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../context/auth';
 import { Input } from '../components/ui/Input';
 import { LoyaltyTierBadge } from '../components/LoyaltyTierBadge';
-import {
-  buildModuleProgressSummary,
-  type ModuleProgressSummary,
-} from '../lib/profileProgress';
-import type { Enrollment, Course } from '../types/database';
-import { PlayCircle, CheckCircle, Award, ShoppingBag } from 'lucide-react';
+import MyCourseCard from '../components/lesson/MyCourseCard';
+import { useCourseProgress } from '../hooks/useCourseProgress';
+import { badgesFor } from '../lib/badges';
+import { ShoppingBag } from 'lucide-react';
 import {
   HVZButton,
   HVZCard,
   HVZTag,
-  HVZProgress,
 } from '../components/ui/hvz';
 import DiscordLinkSection from '../components/DiscordLinkSection';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-type EnrolledCourse = Enrollment & { courses: Course };
-
-type HvModuleRow = {
-  id: string;
-};
-
-type ModuleCompletionRow = {
-  module_id: string;
-};
-
-type Achievement = {
-  id: string;
-  slug: string;
-  label: string;
-  earned_at: string;
-};
 
 type LoyaltyTierRow = {
   tier: 'bronze' | 'silver' | 'gold' | 'hyper';
@@ -52,13 +32,20 @@ type ShopPurchaseWithItem = {
   item_id: string;
   spent_tokens: number;
   purchased_at: string;
+  used_at: string | null;
   fulfillment_metadata: FulfillmentMetadata | null;
-  shop_items: Array<{
+  /** One item, not a list: each purchase points at a single shop item. */
+  shop_items: {
     name: string;
     category: string;
-    metadata: { type?: string; content_url?: string; cosmetic?: string } | null;
-  }> | null;
+    metadata: { type?: string; content_url?: string; cosmetic?: string; effect_type?: string } | null;
+  } | null;
 };
+
+const PET_LOOKS = new Set(['pet_aura', 'pet_frame', 'pet_badge', 'pet_background']);
+// Having it is the whole point. Matches what the Shop says about these.
+const KEEPSAKES = new Set(['frame', 'event', 'food', 'toys', 'hygiene', 'pet_care', 'pet_boost', 'sacred']);
+const FIRST_PURCHASES = 6;
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
 
@@ -122,9 +109,8 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const [enrollments, setEnrollments] = useState<EnrolledCourse[]>([]);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [moduleProgress, setModuleProgress] = useState<ModuleProgressSummary | null>(null);
+  const progress = useCourseProgress();
+  const [showAllPurchases, setShowAllPurchases] = useState(false);
   const [loyaltyTier, setLoyaltyTier] = useState<LoyaltyTierRow | null>(null);
   const [shopPurchases, setShopPurchases] = useState<ShopPurchaseWithItem[]>([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -141,17 +127,7 @@ export default function Profile() {
   useEffect(() => {
     if (!user) return;
     async function fetchData() {
-      const [enrollRes, achRes, tierRes, purchasesRes, modulesRes, completionsRes] = await Promise.all([
-        supabase
-          .from('enrollments')
-          .select('*, courses(*)')
-          .eq('user_id', user!.id)
-          .order('enrolled_at', { ascending: false }),
-        supabase
-          .from('achievements')
-          .select('id, slug, label, earned_at')
-          .eq('user_id', user!.id)
-          .order('earned_at', { ascending: false }),
+      const [tierRes, purchasesRes] = await Promise.all([
         supabase
           .from('user_loyalty_tier')
           .select('tier, lifetime_earned')
@@ -159,32 +135,12 @@ export default function Profile() {
           .maybeSingle(),
         supabase
           .from('shop_purchases')
-          .select('id, item_id, spent_tokens, purchased_at, fulfillment_metadata, shop_items(name, category, metadata)')
+          .select('id, item_id, spent_tokens, purchased_at, used_at, fulfillment_metadata, shop_items(name, category, metadata)')
           .eq('user_id', user!.id)
           .order('purchased_at', { ascending: false }),
-        supabase
-          .from('hv_modules')
-          .select('id')
-          .order('code', { ascending: true }),
-        supabase
-          .from('module_completions')
-          .select('module_id')
-          .eq('user_id', user!.id),
       ]);
-      if (!enrollRes.error) setEnrollments((enrollRes.data ?? []) as EnrolledCourse[]);
-      if (!achRes.error) setAchievements(achRes.data ?? []);
       if (!tierRes.error && tierRes.data) setLoyaltyTier(tierRes.data as LoyaltyTierRow);
-      if (!purchasesRes.error) setShopPurchases((purchasesRes.data ?? []) as ShopPurchaseWithItem[]);
-      if (!modulesRes.error && !completionsRes.error) {
-        setModuleProgress(
-          buildModuleProgressSummary({
-            totalModules: ((modulesRes.data ?? []) as HvModuleRow[]).length,
-            completedModules: ((completionsRes.data ?? []) as ModuleCompletionRow[]).length,
-          }),
-        );
-      } else {
-        setModuleProgress(null);
-      }
+      if (!purchasesRes.error) setShopPurchases((purchasesRes.data ?? []) as unknown as ShopPurchaseWithItem[]);
       setLoadingData(false);
     }
     void fetchData();
@@ -227,11 +183,16 @@ export default function Profile() {
   });
 
   const ownsGoldFrame = shopPurchases.some(
-    (p) => p.shop_items?.[0]?.metadata?.cosmetic === 'gold_frame',
+    (p) => p.shop_items?.metadata?.cosmetic === 'gold_frame',
   );
 
+  const { lessons, completions } = progress;
+  const badges = lessons?.length && completions ? badgesFor(lessons, completions) : null;
+  const earned = badges?.filter((b) => b.earned).length ?? 0;
+  const lessonsDone = completions ? lessons?.filter((l) => completions.some((c) => c.module_id === l.id)).length : null;
+
   function renderDelivery(p: ShopPurchaseWithItem) {
-    const si = p.shop_items?.[0];
+    const si = p.shop_items;
     const cat = si?.category;
     const meta = si?.metadata;
     const fm = p.fulfillment_metadata;
@@ -252,7 +213,7 @@ export default function Profile() {
       if (fm?.provision_status === 'failed') {
         return <span className="text-hfz-danger">Failed — ping support</span>;
       }
-      return <span className="text-hfz-cyan">Provisioning…</span>;
+      return <span className="text-hfz-text-secondary">Not ready yet</span>;
     }
 
     if (cat === 'prompt_pack' || cat === 'bonus_content') {
@@ -274,7 +235,21 @@ export default function Profile() {
       return <span className="text-hfz-mint">Equipped ✨</span>;
     }
 
-    return <span className="text-hfz-text-secondary">We'll DM you</span>;
+    if (p.used_at) return <span className="text-hfz-text-secondary">Used</span>;
+
+    if (cat && (PET_LOOKS.has(cat) || (KEEPSAKES.has(cat) && meta?.effect_type))) {
+      return (
+        <Link to="/pets" className="text-hfz-cyan hover:text-hfz-violet-light transition-colors font-semibold no-underline">
+          {PET_LOOKS.has(cat) ? 'Put it on your pet →' : 'Use it on your pet →'}
+        </Link>
+      );
+    }
+
+    if (cat && KEEPSAKES.has(cat)) return <span className="text-hfz-mint">In your collection ✨</span>;
+
+    if (cat === 'coaching') return <span className="text-hfz-text-secondary">We'll message you on Discord</span>;
+
+    return <span className="text-hfz-text-secondary">Yours</span>;
   }
 
   return (
@@ -323,18 +298,18 @@ export default function Profile() {
             </Link>
             <div className="flex flex-col items-center justify-center py-5 px-3 sm:border-r border-hfz-border-violet">
               <span className="font-display font-extrabold text-2xl text-hfz-violet-light">
-                {moduleProgress?.statValue ?? '—'}
+                {lessons?.length && lessonsDone != null ? `${lessonsDone}/${lessons.length}` : '—'}
               </span>
               <span className="text-xs text-hfz-text-secondary mt-1 font-mono uppercase tracking-hfz-label">
-                Progress
+                Lessons
               </span>
             </div>
             <div className="flex flex-col items-center justify-center py-5 px-3 border-t sm:border-t-0 border-r border-hfz-border-violet">
               <span className="font-display font-extrabold text-2xl text-hfz-cyan">
-                {achievements.length}
+                {badges ? earned : '—'}
               </span>
               <span className="text-xs text-hfz-text-secondary mt-1 font-mono uppercase tracking-hfz-label">
-                {achievements.length === 1 ? 'Badge' : 'Badges'}
+                {earned === 1 ? 'Badge' : 'Badges'}
               </span>
             </div>
             <div className="flex flex-col items-center justify-center py-5 px-3 gap-1.5 border-t sm:border-t-0 border-hfz-border-violet">
@@ -349,6 +324,137 @@ export default function Profile() {
             </div>
           </div>
         </HVZCard>
+
+        {/* My learning */}
+        <section>
+          <h2
+            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
+            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+          >
+            My learning
+          </h2>
+          <MyCourseCard {...progress} />
+        </section>
+
+        {/* Badges */}
+        <section>
+          <h2
+            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
+            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+          >
+            Badges
+          </h2>
+          {progress.loading ? (
+            <div className="h-28 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse" />
+          ) : !badges ? (
+            <p className="m-0 text-base text-hfz-text-secondary">Couldn't load your badges just now. Nothing is lost.</p>
+          ) : (
+            <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+              {badges.map((b) => (
+                <li
+                  key={b.name}
+                  className={`flex flex-col items-center rounded-hfz-md border px-3 py-4 text-center ${
+                    b.earned ? 'border-hfz-violet-light/50 bg-hfz-violet/15' : 'border-dashed border-hfz-border-violet'
+                  }`}
+                >
+                  <span className={`text-3xl ${b.earned ? '' : 'opacity-40 grayscale'}`} aria-hidden>{b.emoji}</span>
+                  <span className={`mt-2 text-base font-semibold ${b.earned ? 'text-hfz-text-primary' : 'text-hfz-text-secondary'}`}>
+                    {b.name}
+                  </span>
+                  <span className={`mt-1 text-sm ${b.earned ? 'text-hfz-mint' : 'text-hfz-text-secondary'}`}>
+                    {b.earned ? '✓ Earned' : b.how}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Purchases */}
+        <section>
+          <h2
+            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
+            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
+          >
+            My purchases
+          </h2>
+          {loadingData ? (
+            <div className="flex flex-col gap-2">
+              {[...Array(2)].map((_, i) => (
+                <div
+                  key={i}
+                  className="h-14 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse"
+                />
+              ))}
+            </div>
+          ) : shopPurchases.length === 0 ? (
+            <HVZCard padding={32}>
+              <div className="text-center">
+                <ShoppingBag className="h-8 w-8 text-hfz-text-disabled mx-auto mb-3" aria-hidden />
+                <p className="text-base text-hfz-text-secondary mb-3">
+                  No purchases yet — visit the Shop! 🛒
+                </p>
+                <Link to="/shop" className="no-underline">
+                  <HVZButton variant="ghost" size="sm">
+                    Browse the BROski$ Shop →
+                  </HVZButton>
+                </Link>
+              </div>
+            </HVZCard>
+          ) : (
+            <HVZCard padding={0} style={{ overflow: 'hidden' }}>
+              <table className="w-full text-sm">
+                <thead className="border-b border-hfz-border-violet bg-hfz-violet/5">
+                  <tr>
+                    <th className="text-left px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
+                      Item
+                    </th>
+                    <th className="text-left px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
+                      Delivery
+                    </th>
+                    <th className="text-right px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
+                      Spent
+                    </th>
+                    <th className="text-right px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary hidden sm:table-cell">
+                      Date
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hfz-border-violet">
+                  {(showAllPurchases ? shopPurchases : shopPurchases.slice(0, FIRST_PURCHASES)).map((p) => (
+                    <tr key={p.id} className="hover:bg-hfz-violet/5 transition-colors">
+                      <td className="px-4 py-3 text-hfz-text-primary font-medium">
+                        {p.shop_items?.name ?? 'Shop item'}
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        {renderDelivery(p)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-hfz-gold-light tabular-nums font-mono">
+                        -{p.spent_tokens.toLocaleString()} 🪙
+                      </td>
+                      <td className="px-4 py-3 text-right text-hfz-text-secondary hidden sm:table-cell font-mono text-xs">
+                        {new Date(p.purchased_at).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!showAllPurchases && shopPurchases.length > FIRST_PURCHASES && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPurchases(true)}
+                  className="w-full border-t border-hfz-border-violet px-4 py-3 text-sm font-semibold text-hfz-cyan hover:bg-hfz-violet/5"
+                >
+                  Show all {shopPurchases.length} purchases
+                </button>
+              )}
+            </HVZCard>
+          )}
+        </section>
 
         {/* Edit form */}
         <section>
@@ -423,221 +529,6 @@ export default function Profile() {
             Connected accounts
           </h2>
           <DiscordLinkSection />
-        </section>
-
-        {/* My courses */}
-        <section>
-          <h2
-            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
-            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-          >
-            My courses
-          </h2>
-          {loadingData ? (
-            <div className="flex flex-col gap-3">
-              {[...Array(2)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-16 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse"
-                />
-              ))}
-            </div>
-          ) : enrollments.length === 0 ? (
-            <HVZCard padding={32}>
-              <div className="text-center">
-                <p className="text-base text-hfz-text-secondary mb-3">
-                  Legacy course enrollments will show up here when you pick one. 🎯
-                </p>
-                {moduleProgress && (
-                  <div className="max-w-sm mx-auto mb-4">
-                    <HVZProgress
-                      value={moduleProgress.completedModules}
-                      max={moduleProgress.totalModules}
-                      gradient="mint"
-                      label="📚 Module progress"
-                    />
-                    <p className="text-sm text-hfz-text-secondary mt-3 mb-0">
-                      {moduleProgress.summaryLabel}
-                    </p>
-                  </div>
-                )}
-                <Link to="/courses" className="no-underline">
-                  <HVZButton variant="ghost" size="sm">
-                    Browse the catalog →
-                  </HVZButton>
-                </Link>
-              </div>
-            </HVZCard>
-          ) : (
-            <ul className="list-none p-0 m-0 flex flex-col gap-3">
-              {enrollments.map((enr) => {
-                const isComplete = enr.progress_percentage >= 100;
-                return (
-                  <li key={enr.id}>
-                    <HVZCard padding={16} glow={isComplete ? 'mint' : false}>
-                      <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          {isComplete ? (
-                            <CheckCircle className="h-5 w-5 text-hfz-mint flex-shrink-0" />
-                          ) : (
-                            <PlayCircle className="h-5 w-5 text-hfz-cyan flex-shrink-0" />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-hfz-text-primary truncate m-0">
-                              {enr.courses.title}
-                            </p>
-                            <div className="mt-2 flex items-center gap-2">
-                              <div className="w-24 sm:w-32">
-                                <HVZProgress
-                                  value={enr.progress_percentage}
-                                  max={100}
-                                  gradient={isComplete ? 'mint' : 'xp'}
-                                  height={6}
-                                />
-                              </div>
-                              <span className="text-xs text-hfz-text-secondary font-mono">
-                                {Math.round(enr.progress_percentage)}%
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <Link to="/courses" className="no-underline">
-                          <HVZButton variant={isComplete ? 'ghost' : 'primary'} size="sm">
-                            {isComplete ? 'Review' : 'Continue →'}
-                          </HVZButton>
-                        </Link>
-                      </div>
-                    </HVZCard>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* Badges */}
-        <section>
-          <h2
-            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
-            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-          >
-            Badges earned
-          </h2>
-          {loadingData ? (
-            <div className="flex gap-3">
-              {[...Array(3)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-20 w-20 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse"
-                />
-              ))}
-            </div>
-          ) : achievements.length === 0 ? (
-            <HVZCard padding={32}>
-              <div className="text-center">
-                <Award className="h-8 w-8 text-hfz-text-disabled mx-auto mb-3" aria-hidden />
-                <p className="text-base text-hfz-text-secondary m-0">
-                  Complete lessons to earn badges. 🏅
-                </p>
-              </div>
-            </HVZCard>
-          ) : (
-            <div className="flex flex-wrap gap-3">
-              {achievements.map((ach) => (
-                <div
-                  key={ach.id}
-                  title={`Earned ${new Date(ach.earned_at).toLocaleDateString('en-GB')}`}
-                  className="flex flex-col items-center justify-center w-24 h-24 rounded-hfz-md text-center px-2 transition-all duration-hfz-fast hover:scale-105"
-                  style={{
-                    background: 'rgba(168,85,247,0.12)',
-                    border: '1px solid rgba(168,85,247,0.3)',
-                  }}
-                >
-                  <span className="text-2xl" aria-hidden>🏅</span>
-                  <span className="text-xs font-semibold text-hfz-violet-light leading-tight mt-1.5 truncate w-full text-center">
-                    {ach.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Purchases */}
-        <section>
-          <h2
-            className="font-display font-bold text-hfz-h3 text-hfz-text-primary mb-4"
-            style={{ background: 'none', WebkitTextFillColor: 'unset' }}
-          >
-            My purchases
-          </h2>
-          {loadingData ? (
-            <div className="flex flex-col gap-2">
-              {[...Array(2)].map((_, i) => (
-                <div
-                  key={i}
-                  className="h-14 rounded-hfz-md border border-hfz-border-violet bg-hfz-midnight animate-pulse"
-                />
-              ))}
-            </div>
-          ) : shopPurchases.length === 0 ? (
-            <HVZCard padding={32}>
-              <div className="text-center">
-                <ShoppingBag className="h-8 w-8 text-hfz-text-disabled mx-auto mb-3" aria-hidden />
-                <p className="text-base text-hfz-text-secondary mb-3">
-                  No purchases yet — visit the Shop! 🛒
-                </p>
-                <Link to="/shop" className="no-underline">
-                  <HVZButton variant="ghost" size="sm">
-                    Browse the BROski$ Shop →
-                  </HVZButton>
-                </Link>
-              </div>
-            </HVZCard>
-          ) : (
-            <HVZCard padding={0} style={{ overflow: 'hidden' }}>
-              <table className="w-full text-sm">
-                <thead className="border-b border-hfz-border-violet bg-hfz-violet/5">
-                  <tr>
-                    <th className="text-left px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
-                      Item
-                    </th>
-                    <th className="text-left px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
-                      Delivery
-                    </th>
-                    <th className="text-right px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary">
-                      Spent
-                    </th>
-                    <th className="text-right px-4 py-3 font-mono uppercase text-xs tracking-hfz-caps text-hfz-text-secondary hidden sm:table-cell">
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-hfz-border-violet">
-                  {shopPurchases.map((p) => (
-                    <tr key={p.id} className="hover:bg-hfz-violet/5 transition-colors">
-                      <td className="px-4 py-3 text-hfz-text-primary font-medium">
-                        {p.shop_items?.[0]?.name ?? '—'}
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        {renderDelivery(p)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold text-hfz-gold-light tabular-nums font-mono">
-                        -{p.spent_tokens.toLocaleString()} 🪙
-                      </td>
-                      <td className="px-4 py-3 text-right text-hfz-text-secondary hidden sm:table-cell font-mono text-xs">
-                        {new Date(p.purchased_at).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </HVZCard>
-          )}
         </section>
       </div>
     </div>
