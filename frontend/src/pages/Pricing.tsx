@@ -381,7 +381,7 @@ export default function Pricing() {
             ['Do I need coding experience?', 'Zero. Module 1 starts with setting up your brain — not your IDE. If you can type, you can Vibe Code.'],
             ['Do I have to pay?', 'No. Every lesson, every quiz and the certificate are free. Plans only add extras.'],
             ['Can I upgrade later?', 'Yes! Just pay the difference. Ping us on Discord and we\'ll sort it.'],
-            ['What if I get stuck?', 'Every module has a ✨ Practical Task and BROski AI is in your corner 24/7. Plus Discord crew.'],
+            ['What if I get stuck?', 'Every lesson is cut into small steps you can go back over. Still stuck? Ask in our Discord.'],
             ['Is this ND-friendly?', 'Built by an ND dev, for ND devs. Short sentences, chunked tasks, emojis, BROski$ rewards. Always.'],
             ['One-time vs monthly?', 'One-time means you pay once. Monthly spreads the cost, but 12 months of monthly always costs more.'],
           ].map(([q, a]) => (

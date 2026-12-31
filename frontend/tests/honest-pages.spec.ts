@@ -7,7 +7,10 @@ const user = {
   user_metadata: { full_name: 'Honest', onboarded_at: '2026-01-01T00:00:00.000Z' },
 }
 const profile = { id: user.id, email: user.email, full_name: 'Honest', role: 'student', broski_tokens: 2000 }
-const history = [{ id: 't1', user_id: user.id, amount: -20, reason: 'shop_purchase', created_at: '2026-12-01T10:00:00Z' }]
+const history = [
+  { id: 't1', user_id: user.id, amount: -20, reason: 'shop_purchase', created_at: '2026-12-01T10:00:00Z' },
+  ...Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, user_id: user.id, amount: 100, reason: '💰 starter tier purchase — Stripe price price_123', created_at: '2026-11-01T10:00:00Z' })),
+]
 
 // Shaped like a sign-in token so it survives a page reload. It opens nothing.
 const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -27,6 +30,8 @@ async function openTokens(page: Page) {
     const one = Boolean(route.request().headers()['accept']?.includes('vnd.pgrst.object'))
     if (path.endsWith('/users')) return route.fulfill({ headers, json: one ? profile : [profile] })
     if (path.endsWith('/token_transactions')) return route.fulfill({ headers, json: history })
+    if (path.endsWith('/hv_modules')) return route.fulfill({ headers, json: [{ id: 'm1', code: 'M1', title: 'Your First Vibe', emoji: null, slug: 'x' }] })
+    if (path.endsWith('/module_completions')) return route.fulfill({ headers, json: [{ module_id: 'm1', completed_at: '2026-12-02T10:00:00Z', xp_awarded: 30, coins_awarded: 10 }] })
     if (path.endsWith('/get_or_create_referral_code')) return route.fulfill({ headers, json: 'REF-CODE' })
     return route.fulfill({ headers, json: one ? null : [] })
   })
@@ -59,8 +64,23 @@ test('Home shows real lessons and drops the made-up claims', async ({ page }) =>
 test('Tokens lists only rewards and buys that exist, and sells nothing while payments are closed', async ({ page }) => {
   await openTokens(page)
   await expect(page.getByText('+10 to +160')).toBeVisible()
-  await expect(page.getByText('🛒 Shop purchase')).toBeVisible()
+  // Newest first, with lesson coins in among the rest.
+  await expect(page.getByRole('row').nth(1)).toContainText('📚 Your First Vibe')
+  await expect(page.getByRole('row').nth(1)).toContainText('+10')
+  await expect(page.getByRole('row').nth(2)).toContainText('🛒 Shop purchase')
+  await expect(page.getByRole('row')).toHaveCount(11)
+  await page.getByRole('button', { name: 'Show all 12' }).click()
+  await expect(page.getByRole('row')).toHaveCount(13)
+  await expect(page.locator('main')).not.toContainText('price_123')
   await expect(page.getByRole('button', { name: /^Buy for/ })).toHaveCount(0)
   await expect(page.getByText('token packs')).toHaveCount(0)
   await expect(page.locator('main')).not.toContainText(/capstone|streak \+|7-day|1-to-1|Prompt Pack|deep-dive|both win/i)
+})
+
+test('the old waitlist link goes to the open course, and Pricing promises real help', async ({ page }) => {
+  await page.goto('/early-access')
+  await expect(page).toHaveURL(/:\d+\/$/, { timeout: 20_000 })
+  await page.goto('/pricing')
+  await expect(page.getByText('Ask in our Discord')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('body')).not.toContainText('24/7')
 })
