@@ -31,6 +31,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Certificate = lazy(() => import('./pages/Certificate'));
 const CourseComplete = lazy(() => import('./pages/CourseComplete'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const AccountDeleted = lazy(() => import('./pages/AccountDeleted'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const Quests = lazy(() => import('./pages/Quests'));
 const Courses = lazy(() => import('./pages/Courses'));
@@ -209,6 +210,7 @@ function App() {
                   <Route path="admin/mission-control" element={<MissionControl />} />
                   <Route path="admin/mission-control/catch-stragglers" element={<CatchStragglersPage />} />
                 </Route>
+                <Route path="/account-deleted" element={<AccountDeleted />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
               <Route path="/learn/:courseId" element={<Navigate to="/courses" replace />} />

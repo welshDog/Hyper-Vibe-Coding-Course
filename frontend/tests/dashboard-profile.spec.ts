@@ -123,3 +123,30 @@ if (process.env.SHOTS) {
     })
   }
 }
+
+test('deleting an account needs the word typed, then signs out', async ({ page }) => {
+  let calls = 0
+  let answer: object = { error: 'monthly_plan' }
+  await open(page, '/profile')
+  await page.route('**/rest/v1/rpc/delete_my_account', (route) => {
+    if (route.request().method() === 'POST') calls++
+    return route.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: answer })
+  })
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+  const last = page.getByRole('button', { name: 'Delete for good' })
+  await expect(last).toBeDisabled()
+  if (process.env.SHOTS) await page.locator('section', { has: last }).screenshot({ path: `${process.env.SHOTS}/delete.png` })
+  await page.getByRole('button', { name: 'Keep my account' }).click()
+  await page.getByRole('button', { name: 'Delete my account' }).click()
+
+  await page.getByLabel('Type the word delete').fill('Delete ')
+  await last.click()
+  await expect(page.getByRole('alert')).toContainText('nothing was deleted')
+  expect(calls).toBe(1)
+
+  answer = { deleted: true }
+  await last.click()
+  await expect(page.getByRole('heading', { name: 'Your account is deleted' })).toBeVisible({ timeout: 20_000 })
+  await expect(page).toHaveURL(/\/account-deleted$/)
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token')))).toEqual([])
+})

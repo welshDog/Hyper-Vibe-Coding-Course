@@ -14,6 +14,7 @@ import {
   HVZTag,
 } from '../components/ui/hvz';
 import DiscordLinkSection from '../components/DiscordLinkSection';
+import DeleteAccount from '../components/DeleteAccount';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -530,6 +531,8 @@ export default function Profile() {
           </h2>
           <DiscordLinkSection />
         </section>
+
+        <DeleteAccount />
       </div>
     </div>
   );
