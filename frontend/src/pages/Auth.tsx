@@ -255,9 +255,9 @@ export function Register() {
             <p className="text-sm text-hfz-text-secondary mb-2">
               No email? Check your spam folder — it sometimes ends up there.
             </p>
-            {/* Supabase sends nothing to an email that already has an account. Everyone sees this, so it doesn't reveal who has one. */}
+            {/* Supabase sends nothing if the email already has a confirmed account. Everyone sees this, so it doesn't reveal who has one. */}
             <p className="text-sm text-hfz-text-secondary mb-6">
-              Already have an account? You won't get an email. Log in below or{' '}
+              Already have an account? You might not get an email. Log in below or{' '}
               <Link to="/forgot-password" className="text-hfz-cyan hover:text-hfz-violet-light transition-colors font-medium">
                 reset your password
               </Link>

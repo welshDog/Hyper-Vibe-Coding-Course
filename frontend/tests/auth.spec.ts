@@ -109,8 +109,8 @@ test.describe('Authentication', () => {
     await page.click('button[type="submit"]');
 
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
-    // Supabase sends nothing to an email that already has an account, so the page must say so.
-    await expect(page.getByText(/Already have an account\? You won't get an email/)).toBeVisible();
+    // Supabase sends nothing if the email already has a confirmed account, so the page must say so.
+    await expect(page.getByText(/Already have an account\? You might not get an email/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'reset your password' })).toHaveAttribute('href', '/forgot-password');
     await expect(page.locator('body')).not.toContainText('Account live');
     await page.getByRole('button', { name: /Go to login/ }).click();
