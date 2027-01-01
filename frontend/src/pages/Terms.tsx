@@ -13,7 +13,7 @@ export default function Terms() {
           <p className="text-hfz-text-secondary text-lg">
             Short. Clear. Human. No 40-page legal novels here. 🧠
           </p>
-          <p className="text-hfz-text-disabled text-sm mt-2">Last updated: May 2026</p>
+          <p className="text-hfz-text-disabled text-sm mt-2">Last updated: January 2027</p>
         </div>
 
         {/* TL;DR Card */}
@@ -97,8 +97,8 @@ export default function Terms() {
           <h2 className="text-2xl font-semibold text-hfz-text-primary mb-3">📬 Questions?</h2>
           <p className="text-hfz-text-secondary leading-relaxed">
             Email us at{' '}
-            <a href="mailto:hello@hyperfocuszone.com" className="text-hfz-violet-light hover:text-hfz-cyan transition-colors">
-              hello@hyperfocuszone.com
+            <a href="mailto:hello@hypervibe.online" className="text-hfz-violet-light hover:text-hfz-cyan transition-colors">
+              hello@hypervibe.online
             </a>
             {' '}— we're a small Welsh team and we'll reply fast. 🏴󠁧󠁢󠁷󠁬󠁳󠁿
           </p>

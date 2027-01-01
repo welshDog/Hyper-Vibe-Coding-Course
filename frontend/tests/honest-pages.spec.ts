@@ -84,3 +84,16 @@ test('the old waitlist link goes to the open course, and Pricing promises real h
   await expect(page.getByText('Ask in our Discord')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('body')).not.toContainText('24/7')
 })
+
+test('Privacy says pet chat goes to Anthropic', async ({ page }) => {
+  await page.goto('/privacy')
+  await expect(page.getByRole('heading', { name: /Pet Chat Uses AI/ })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Your message goes to Claude, an AI made by Anthropic/)).toBeVisible()
+})
+
+test('Privacy and Terms give the real contact address', async ({ page }) => {
+  for (const path of ['/privacy', '/terms']) {
+    await page.goto(path)
+    await expect(page.getByRole('link', { name: 'hello@hypervibe.online' })).toHaveAttribute('href', 'mailto:hello@hypervibe.online', { timeout: 20_000 })
+  }
+})

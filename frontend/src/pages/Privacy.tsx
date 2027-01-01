@@ -13,7 +13,7 @@ export default function Privacy() {
           <p className="text-hfz-text-secondary text-lg">
             Plain English. No legal waffle. Built for real humans. 🧠
           </p>
-          <p className="text-hfz-text-disabled text-sm mt-2">Last updated: May 2026</p>
+          <p className="text-hfz-text-disabled text-sm mt-2">Last updated: January 2027</p>
         </div>
 
         {/* TL;DR Card */}
@@ -24,6 +24,7 @@ export default function Privacy() {
             <li>✅ We never sell your data. Ever.</li>
             <li>✅ You can delete your account and all your data anytime</li>
             <li>✅ We use Supabase (EU servers) + Stripe for payments</li>
+            <li>✅ Pet chat is answered by an AI, so what you type there goes to Anthropic</li>
             <li>✅ Cookies are used to keep you logged in — that's it</li>
           </ul>
         </div>
@@ -49,6 +50,31 @@ export default function Privacy() {
             <li>💳 To process payments via Stripe</li>
             <li>📬 To send you important updates (no spam — we hate it too)</li>
             <li>🛠️ To fix bugs and improve the platform</li>
+          </ul>
+        </div>
+
+        {/* Section: Pet Chat */}
+        <div className="bg-hfz-midnight border border-hfz-violet/20 rounded-xl p-6 mb-6">
+          <h2 className="text-2xl font-semibold text-hfz-text-primary mb-4">🐾 Pet Chat Uses AI</h2>
+          <p className="text-hfz-text-secondary mb-3">When you chat with your pet on a lesson page:</p>
+          <ul className="space-y-2 text-hfz-text-primary leading-relaxed">
+            <li>🤖 Your message goes to <strong>Claude</strong>, an AI made by <strong>Anthropic</strong>, which writes the reply</li>
+            <li>📨 We also send your last few chat messages, your pet type, your XP and the lesson name</li>
+            <li>🙈 We don't send your name or email, unless you type them in the chat</li>
+            <li>🧮 We count how many messages you send each day. We don't save what you wrote</li>
+            <li>🔐 Please don't type passwords or private details in the chat</li>
+          </ul>
+        </div>
+
+        {/* Section: Who Helps Us */}
+        <div className="bg-hfz-midnight border border-hfz-violet/20 rounded-xl p-6 mb-6">
+          <h2 className="text-2xl font-semibold text-hfz-text-primary mb-4">🤝 Companies That Help Us Run</h2>
+          <ul className="space-y-2 text-hfz-text-primary leading-relaxed">
+            <li>🗄️ <strong>Supabase</strong> — stores your account and progress</li>
+            <li>🌐 <strong>Vercel</strong> — runs the website and counts page visits and speed</li>
+            <li>📬 <strong>Resend</strong> — sends our sign-up emails</li>
+            <li>💳 <strong>Stripe</strong> — takes payments</li>
+            <li>🤖 <strong>Anthropic</strong> — answers pet chat</li>
           </ul>
         </div>
 
@@ -80,8 +106,8 @@ export default function Privacy() {
           <h2 className="text-2xl font-semibold text-hfz-text-primary mb-3">📬 Get In Touch</h2>
           <p className="text-hfz-text-secondary leading-relaxed">
             Questions about your data? Email us at{' '}
-            <a href="mailto:hello@hyperfocuszone.com" className="text-hfz-violet-light hover:text-hfz-cyan transition-colors">
-              hello@hyperfocuszone.com
+            <a href="mailto:hello@hypervibe.online" className="text-hfz-violet-light hover:text-hfz-cyan transition-colors">
+              hello@hypervibe.online
             </a>
           </p>
           <p className="text-hfz-text-secondary text-sm mt-2">We're a small Welsh team — we'll get back to you fast. 🏴󠁧󠁢󠁷󠁬󠁳󠁿</p>
