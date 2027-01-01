@@ -239,21 +239,29 @@ export function Register() {
 
   if (success) {
     return (
-      <AuthShell tag="🎉 You're in, BROski♾️">
+      <AuthShell tag="🎉 Nearly there, BROski♾️">
         <HVZCard padding={32} glow="mint">
           <div className="text-center">
-            <div className="text-5xl mb-4 hfz-celebrate" aria-hidden>🚀</div>
+            <div className="text-5xl mb-4 hfz-celebrate" aria-hidden>📬</div>
             <h1
               className="font-display font-bold text-2xl sm:text-3xl text-hfz-text-primary mb-3"
               style={{ background: 'none', WebkitTextFillColor: 'unset' }}
             >
-              Account live!
+              Check your inbox
             </h1>
             <p className="text-base text-hfz-text-primary/85 mb-2">
-              Check your inbox at <strong className="text-hfz-cyan">{email}</strong> and confirm your email before logging in.
+              If you're new, we've sent a link to <strong className="text-hfz-cyan">{email}</strong>. Click it, then log in.
             </p>
-            <p className="text-sm text-hfz-text-secondary mb-6">
+            <p className="text-sm text-hfz-text-secondary mb-2">
               No email? Check your spam folder — it sometimes ends up there.
+            </p>
+            {/* Supabase sends nothing if the email already has a confirmed account. Everyone sees this, so it doesn't reveal who has one. */}
+            <p className="text-sm text-hfz-text-secondary mb-6">
+              Already have an account? You might not get an email. Log in below or{' '}
+              <Link to="/forgot-password" className="text-hfz-cyan hover:text-hfz-violet-light transition-colors font-medium">
+                reset your password
+              </Link>
+              .
             </p>
             <HVZButton
               type="button"
